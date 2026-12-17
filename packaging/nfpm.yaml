@@ -52,6 +52,24 @@ contents:
     dst: /usr/share/doc/shirudo-agent/README.md
     file_info:
       mode: 0644
+  # License of the package and the notices of the Go modules linked into
+  # the binary: the Debian copyright file, and the rpm's %license.
+  - src: packaging/copyright
+    dst: /usr/share/doc/shirudo-agent/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+  - dst: /usr/share/licenses/shirudo-agent
+    type: dir
+    packager: rpm
+    file_info:
+      mode: 0755
+  - src: packaging/copyright
+    dst: /usr/share/licenses/shirudo-agent/LICENSE
+    type: license
+    packager: rpm
+    file_info:
+      mode: 0644
 scripts:
   postinstall: packaging/scripts/postinstall.sh
   preremove: packaging/scripts/preremove.sh
