@@ -1,0 +1,97 @@
+{{- if .Values.csi.enabled }}
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata:
+  name: {{ .Values.csi.driverName }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+    {{- if .Values.openshift.enabled }}
+    # Read-only node files, no host access for the pod: usable from
+    # restricted namespaces.
+    security.openshift.io/csi-ephemeral-volume-profile: restricted
+    {{- end }}
+spec:
+  attachRequired: false
+  podInfoOnMount: true
+  volumeLifecycleModes: [Ephemeral]
+  fsGroupPolicy: None
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "shirudo.fullname" . }}-csi
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "shirudo.fullname" . }}-csi
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: csi
+spec:
+  selector:
+    matchLabels: {{- include "shirudo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: csi
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 10%}
+  template:
+    metadata:
+      labels: {{- include "shirudo.selector" . | nindent 8 }}
+        app.kubernetes.io/component: csi
+      annotations:
+        shirudo.dev/inject: "false"
+    spec:
+      serviceAccountName: {{ include "shirudo.fullname" . }}-csi
+      automountServiceAccountToken: false
+      {{- include "shirudo.scheduling" . | nindent 6 }}
+      containers:
+        - name: csi
+          image: {{ include "shirudo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/usr/bin/shirudo-csi]
+          args: [-endpoint=/csi/csi.sock, -source=/run/shirudo-runtime]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          # Mounts into kubelet's pod directories: privileged, with
+          # Bidirectional propagation, as every CSI node plugin.
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          volumeMounts:
+            - {name: socket-dir, mountPath: /csi}
+            - {name: kubelet, mountPath: {{ .Values.csi.kubeletDir }}, mountPropagation: Bidirectional}
+            - {name: runtime, mountPath: /run/shirudo-runtime, readOnly: true, mountPropagation: HostToContainer}
+        - name: registrar
+          image: {{ .Values.csi.registrar.image }}
+          args:
+            - --csi-address=/csi/csi.sock
+            - --kubelet-registration-path={{ .Values.csi.kubeletDir }}/plugins/{{ .Values.csi.driverName }}/csi.sock
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - {name: socket-dir, mountPath: /csi}
+            - {name: registration, mountPath: /registration}
+      volumes:
+        - name: socket-dir
+          hostPath: {path: {{ .Values.csi.kubeletDir }}/plugins/{{ .Values.csi.driverName }}, type: DirectoryOrCreate}
+        - name: registration
+          hostPath: {path: {{ .Values.csi.kubeletDir }}/plugins_registry, type: Directory}
+        - name: kubelet
+          hostPath: {path: {{ .Values.csi.kubeletDir }}, type: Directory}
+        - name: runtime
+          hostPath: {path: /run/shirudo-runtime, type: DirectoryOrCreate}
+{{- end }}

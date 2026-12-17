@@ -1,0 +1,152 @@
+{{- if or .Values.node.install.enabled .Values.agent.enabled }}
+{{- $install := .Values.node.install }}
+{{- if $install.enabled }}
+{{- if not $install.image }}{{ fail "node.install.image is required" }}{{ end }}
+{{- if not (regexMatch "^[0-9a-f]{64}$" $install.sha256) }}{{ fail "node.install.sha256 is required: the SHA-256 of the image's /shirudo.tar.gz, 64 hex digits" }}{{ end }}
+{{- end }}
+{{- if .Values.agent.enabled }}
+{{- if not .Values.agent.image }}{{ fail "agent.image is required" }}{{ end }}
+{{- if not .Values.agent.policy }}{{ fail "agent.policy is required" }}{{ end }}
+{{- if not .Values.agent.dataKeys }}{{ fail "agent.dataKeys is required: the registry's data keys, PEM" }}{{ end }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "shirudo.fullname" . }}-node
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+{{- if and $install.enabled $install.certificate }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "shirudo.fullname" . }}-cert
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+data:
+  cert.der: {{ $install.certificate }}
+---
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shirudo.fullname" . }}-install
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+data:
+  {{- if $install.enabled }}
+  install.sh: {{ .Files.Get "files/node-install.sh" | quote }}
+  {{- end }}
+  {{- if .Values.agent.enabled }}
+  policy.toml: {{ .Values.agent.policy | quote }}
+  data-keys.pem: {{ .Values.agent.dataKeys | quote }}
+  {{- end }}
+---
+# Installs shirudo on each node (node.install), once, in an init
+# container, and runs shirudo-agent (agent). The pod is in the host's
+# PID namespace, like any node agent installer: the installer enters the
+# namespaces of the node's PID 1, the agent reads /proc. Where nodes are
+# built by configuration management, install the deb/rpm there instead
+# and leave node.install off.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "shirudo.fullname" . }}-node
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: node
+spec:
+  selector:
+    matchLabels: {{- include "shirudo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: node
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 1}
+  template:
+    metadata:
+      labels: {{- include "shirudo.selector" . | nindent 8 }}
+        app.kubernetes.io/component: node
+      annotations:
+        checksum/install: {{ print (.Files.Get "files/node-install.sh") $install.sha256 $install.certificate .Values.agent.policy .Values.agent.dataKeys | sha256sum }}
+        shirudo.dev/inject: "false"
+    spec:
+      hostPID: true
+      serviceAccountName: {{ include "shirudo.fullname" . }}-node
+      automountServiceAccountToken: false
+      {{- include "shirudo.scheduling" . | nindent 6 }}
+      {{- if $install.enabled }}
+      initContainers:
+        # Privileged to enter the node's namespaces; it mounts nothing
+        # of the node and ends when the install does.
+        - name: install
+          image: {{ $install.image }}
+          command: [/bin/sh, /install/install.sh]
+          env:
+            - name: SHIRUDO_TARBALL_SHA256
+              value: {{ $install.sha256 | quote }}
+          securityContext:
+            privileged: true
+            {{- if .Values.openshift.enabled }}
+            seLinuxOptions: {type: spc_t}
+            {{- end }}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: install, mountPath: /install, readOnly: true}
+            {{- if $install.certificate }}
+            - {name: cert, mountPath: /cert, readOnly: true}
+            {{- end }}
+      {{- end }}
+      containers:
+        {{- if .Values.agent.enabled }}
+        # Reads the host's and its containers' files through /proc
+        # (hostPID), and converges with `shirudo bpm install` and
+        # `uninstall`. Its state, the rollback state of the registry's
+        # documents among it, is the host's, so a new pod keeps it.
+        - name: agent
+          image: {{ .Values.agent.image }}
+          imagePullPolicy: {{ .Values.agent.pullPolicy }}
+          args: {{- toYaml .Values.agent.args | nindent 12 }}
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          securityContext:
+            privileged: true
+            {{- if .Values.openshift.enabled }}
+            seLinuxOptions: {type: spc_t}
+            {{- end }}
+          resources: {{- toYaml .Values.agent.resources | nindent 12 }}
+          volumeMounts:
+            - {name: install, mountPath: /etc/shirudo/policy.toml, subPath: policy.toml, readOnly: true}
+            - {name: install, mountPath: /etc/shirudo/data-keys.pem, subPath: data-keys.pem, readOnly: true}
+            - {name: state, mountPath: /var/lib/shirudo-agent}
+        {{- else }}
+        # Nothing is left to do after the install: a container without
+        # privilege, user 65534, that holds the pod.
+        - name: pause
+          image: {{ $install.pauseImage }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 1m, memory: 4Mi}
+            limits: {cpu: 10m, memory: 16Mi}
+        {{- end }}
+      volumes:
+        - name: install
+          configMap: {name: {{ include "shirudo.fullname" . }}-install}
+        {{- if .Values.agent.enabled }}
+        - name: state
+          hostPath: {path: /var/lib/shirudo-agent, type: DirectoryOrCreate}
+        {{- end }}
+        {{- if and $install.enabled $install.certificate }}
+        - name: cert
+          secret: {secretName: {{ include "shirudo.fullname" . }}-cert}
+        {{- end }}
+{{- end }}

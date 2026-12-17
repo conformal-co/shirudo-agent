@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Authors of shirudo
+#
+# nFPM configuration of the shirudo-agent deb and rpm, run by
+# scripts/package.sh from the repository's root. The environment gives
+# VERSION and NFPM_ARCH (amd64|arm64); scripts/build.sh made ./shirudo-agent.
+name: shirudo-agent
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: none
+release: 1
+section: admin
+priority: optional
+maintainer: Conformal <shields@conformal.co>
+homepage: https://shirudo.today
+license: BSD-2-Clause
+description: |-
+  Decides which signed shirudo shields this host needs and loads them.
+  shirudo-agent inventories the host and its containers, matches them
+  against the signed shield indexes and vulnerability records of the
+  registry to find the shields the host needs and the builds it can use,
+  applies the operator's policy (/etc/shirudo/policy.toml) and installs,
+  promotes and uninstalls them with shirudo's bpm. It loads nothing until a certificate is trusted in
+  /etc/shirudo/keys. The package changes no configuration in /etc.
+depends:
+  - shirudo
+# shirudo-setup asks the policy questions and writes the registry, the keys
+# and the boot change: `apt install shirudo shirudo-agent` brings it along
+# where weak dependencies are installed (the default of apt and dnf).
+recommends:
+  - shirudo-setup
+contents:
+  # rpm removes only the directories a package owns.
+  - dst: /usr/share/doc/shirudo-agent
+    type: dir
+    file_info:
+      mode: 0755
+  - src: shirudo-agent
+    dst: /usr/bin/shirudo-agent
+    file_info:
+      mode: 0755
+  - src: packaging/shirudo-agent.service
+    dst: /usr/lib/systemd/system/shirudo-agent.service
+    file_info:
+      mode: 0644
+  - src: packaging/policy.toml.example
+    dst: /usr/share/doc/shirudo-agent/policy.toml.example
+    file_info:
+      mode: 0644
+  - src: README.md
+    dst: /usr/share/doc/shirudo-agent/README.md
+    file_info:
+      mode: 0644
+scripts:
+  postinstall: packaging/scripts/postinstall.sh
+  preremove: packaging/scripts/preremove.sh
+  postremove: packaging/scripts/postremove.sh
+rpm:
+  group: System Environment/Base
+  compression: zstd
+deb:
+  # xz: every supported dpkg reads it.
+  compression: xz

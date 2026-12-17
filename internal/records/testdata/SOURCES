@@ -1,0 +1,67 @@
+Documents fetched on 2026-11-29 and cut down by cut.py (python3 cut.py RAW
+OUT, RAW holding the responses as fetched). Files are named after the
+request they answer:
+
+  osv/vulns/<ID>.json     GET https://api.osv.dev/v1/vulns/<ID>
+    CVE-2026-101917, DEBIAN-CVE-2026-101917, PYSEC-2026-4140,
+    DEBIAN-CVE-2024-1086: the enumerated "versions" lists removed, nothing
+    else changed. The records of CVE-2024-14040 and GHSA-2gx3-rcp4-g85q are
+    read from testdata/e2e/records at the top of the repository.
+
+  osv/query/<Ecosystem>_<name>.json
+    POST https://api.osv.dev/v1/query {"package": {"ecosystem", "name"}}
+    AlmaLinux-9_kernel     "AlmaLinux:9" kernel: 136 advisories in one page,
+                           cut to ALSA-2024:2394 (names CVE-2024-1086) and
+                           ALSA-2024:3619 (does not)
+    Rocky-Linux-9_kernel   "Rocky Linux:9" kernel: 103 advisories, cut to
+                           RLSA-2024:2758 and RLSA-2024:3619
+    "details" and "references" of each advisory removed; "affected" whole.
+
+  redhat/vex/<cve>.json
+    GET https://security.access.redhat.com/data/csaf/v2/vex/2024/<cve>.json
+    cve-2024-14040   RHEL 9 known_affected, nothing fixed (237 KB as fetched)
+    cve-2024-1086    fixed in the rolling and the extended streams of RHEL
+                     7, 8 and 9 (2.2 MB as fetched); of these the distro
+                     table supports the rolling stream of RHEL 9 alone,
+                     so the others show that unsupported streams are
+                     left out
+    cve-2024-7347    nginx, fetched on 2026-11-30 (1.0 MB): RHEL 9's
+                     AppStream with nginx itself and the module streams
+                     1.22 and 1.24, each with its own fix; the extended
+                     streams of 9.2 and 9.4; RHEL 8 known_affected by
+                     module stream; RHEL 10 known_not_affected. Kept: the
+                     nginx ids alone, source rpms and bare names
+    cve-2025-39702   kernel, fetched on 2026-11-30 (2.4 MB), from
+                     .../vex/2025/: RHEL 9's product with a fix in 9.6
+                     and one in 9.7, and RHEL 10 as two products named by
+                     minor, enterprise_linux:10.0 and :10.1
+    Kept: the product ids whose component is a source rpm (kpatch-patch
+    among them), the kernel and kernel-rt rpms of every architecture, the
+    bare "kernel" and "kernel-rt" ids of the statuses without a fix, and for
+    cve-2024-1086 three binary rpms and one container image, which the
+    converter has to leave out. The product_tree branches and relationships
+    of every other product id are removed, and the removed ids are taken
+    out of flags, remediations, threats and scores. Keys are sorted.
+
+  ubuntu/vex/<CVE>.json
+    GET https://raw.githubusercontent.com/canonical/ubuntu-security-notices/main/vex/cve/<year>/<CVE>.json
+    CVE-2026-31431   fetched on 2026-12-03 (1.4 MB): copy-fail; Ubuntu's
+                     7.0 kernels (26.04, and the 7.0 lines of 24.04)
+                     not_affected, the 6.8 and 6.17 kernels fixed, older
+                     lines affected (ignored). Kept: the source packages
+                     and two binary packages of 26.04's linux; of the
+                     vulnerability, its name.
+  osv/vulns/UBUNTU-CVE-2026-31431.json, fetched on 2026-12-03: the
+    entries of linux, linux-nvidia, linux-aws, linux-hwe-6.17,
+    linux-hwe-7.0 and linux-aws-7.0 kept, "versions", "binaries",
+    "details" and "references" removed.
+
+  debian/tracker.json
+    GET https://security-tracker.debian.org/tracker/data/json, fetched on
+    2026-12-03 (92 MiB): linux CVE-2026-31431, CVE-2025-21632 (12 not
+    affected, 13 fixed), CVE-2025-21717 (not affected anywhere),
+    CVE-2024-14040, CVE-2024-1086, TEMP-0000000-19B927; glibc
+    CVE-2025-0577; pyjwt CVE-2026-101917. Of each release, status and
+    fixed_version.
+  osv/vulns/DEBIAN-CVE-2025-21632.json, fetched on 2026-12-03, as the
+    other OSV records.

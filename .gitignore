@@ -1,0 +1,4 @@
+/shirudo-agent
+/shirudo-agent.1
+*.test
+/dist/

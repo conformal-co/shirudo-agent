@@ -1,0 +1,23 @@
+records/: records fetched from https://api.osv.dev/v1/vulns/<id> on 2026-11-29, with
+the enumerated "versions" lists and Ubuntu's "binaries" lists removed and
+nothing else changed:
+
+  CVE-2024-14040.json          the upstream record: GIT ranges and ecosystem "Linux"
+  UBUNTU-CVE-2024-14040.json   39 kernel source packages of Ubuntu 24.04, and other releases
+  DEBIAN-CVE-2024-14040.json
+  GHSA-2gx3-rcp4-g85q.json     CVE-2026-101917, PyPI pyjwt
+  UBUNTU-CVE-2026-101917.json  the same CVE in Ubuntu's pyjwt source package
+
+sbom.json is cut from the output of
+  shirudo-agent inventory --no-hash
+on an Ubuntu 24.04 host: the host record without the module lists, the
+kernel with a few of its properties, and components around pyjwt, openssl
+and sshd. Nothing is added by hand: the collector found python3-jwt to own
+PyJWT-2.7.0.dist-info and wrote Ubuntu's source package as the first
+identity of both. Container names and images are replaced.
+
+records/CVE-2026-123158.json is made up, in the form of a record written
+by hand: the package by purl alone.
+
+catalog.json is made up: the builds a package for each CVE could carry,
+a withdrawn version, a loader, and a hardening package.

@@ -1,0 +1,15 @@
+{{- if or .Values.nri.enabled .Values.webhook.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shirudo.fullname" . }}-policy
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+data:
+  {{- if .Values.nri.enabled }}
+  nri.json: {{ include "shirudo.policy" . | quote }}
+  {{- end }}
+  {{- if .Values.webhook.enabled }}
+  webhook.json: {{ include "shirudo.webhookConfig" . | quote }}
+  {{- end }}
+{{- end }}

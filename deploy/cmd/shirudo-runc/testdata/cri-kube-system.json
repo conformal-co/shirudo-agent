@@ -1,0 +1,1 @@
+{"ociVersion":"1.2.0","process":{"args":["python","x.py"],"env":["PATH=/usr/bin"]},"annotations":{"io.kubernetes.cri.container-type":"container","io.kubernetes.cri.sandbox-namespace":"kube-system","io.kubernetes.cri.container-name":"dns"},"linux":{"namespaces":[{"type":"network"}]}}

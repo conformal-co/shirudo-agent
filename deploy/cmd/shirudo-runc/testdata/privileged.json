@@ -1,0 +1,1 @@
+{"ociVersion":"1.2.0","process":{"args":["sh"],"env":["PATH=/usr/bin"],"capabilities":{"bounding":["CAP_SYS_ADMIN"]}},"linux":{"namespaces":[{"type":"network"}]}}

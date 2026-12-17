@@ -1,0 +1,166 @@
+{
+ "glibc": {
+  "CVE-2025-0577": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "0",
+     "status": "resolved"
+    }
+   }
+  }
+ },
+ "linux": {
+  "CVE-2024-1086": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "6.1.76-1",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "6.6.15-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "6.6.15-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "6.6.15-1",
+     "status": "resolved"
+    }
+   }
+  },
+  "CVE-2024-14040": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "6.1.192-1",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "6.12.3-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "6.12.3-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "6.12.3-1",
+     "status": "resolved"
+    }
+   }
+  },
+  "CVE-2025-21632": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "6.12.10-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "6.12.10-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "6.12.10-1",
+     "status": "resolved"
+    }
+   }
+  },
+  "CVE-2025-21717": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "0",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "0",
+     "status": "resolved"
+    }
+   }
+  },
+  "CVE-2026-31431": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "6.1.170-1",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "6.19.12-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "6.19.12-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "6.12.85-1",
+     "status": "resolved"
+    }
+   }
+  },
+  "TEMP-0000000-19B927": {
+   "releases": {
+    "bookworm": {
+     "fixed_version": "4.4.4-1",
+     "status": "resolved"
+    },
+    "forky": {
+     "fixed_version": "4.4.4-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "4.4.4-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "fixed_version": "4.4.4-1",
+     "status": "resolved"
+    }
+   }
+  }
+ },
+ "pyjwt": {
+  "CVE-2026-101917": {
+   "releases": {
+    "bookworm": {
+     "status": "open"
+    },
+    "forky": {
+     "fixed_version": "2.14.0-1",
+     "status": "resolved"
+    },
+    "sid": {
+     "fixed_version": "2.14.0-1",
+     "status": "resolved"
+    },
+    "trixie": {
+     "status": "open"
+    }
+   }
+  }
+ }
+}

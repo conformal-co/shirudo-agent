@@ -1,0 +1,1 @@
+{"ociVersion":"1.2.0","process":{"args":["/pause"],"env":["PATH=/usr/bin"]},"annotations":{"io.kubernetes.cri.container-type":"sandbox","io.kubernetes.cri.sandbox-namespace":"default"},"linux":{"namespaces":[{"type":"network"}]}}

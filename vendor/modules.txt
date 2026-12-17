@@ -1,0 +1,411 @@
+# deps.dev/util/maven v0.0.0-20260528042559-b92437de09fd
+## explicit; go 1.23.4
+deps.dev/util/maven
+# deps.dev/util/semver v0.0.0-20260529052642-cf1e78d92744
+## explicit; go 1.23.4
+deps.dev/util/semver
+# github.com/BurntSushi/toml v1.6.0
+## explicit; go 1.18
+github.com/BurntSushi/toml
+github.com/BurntSushi/toml/internal
+# github.com/CycloneDX/cyclonedx-go v0.12.0
+## explicit; go 1.25
+github.com/CycloneDX/cyclonedx-go
+# github.com/anchore/go-lzo v0.1.0
+## explicit; go 1.24.0
+github.com/anchore/go-lzo
+# github.com/cloudflare/circl v1.6.5
+## explicit; go 1.25.0
+github.com/cloudflare/circl/internal/sha3
+github.com/cloudflare/circl/sign
+github.com/cloudflare/circl/sign/internal/dilithium
+github.com/cloudflare/circl/sign/internal/dilithium/params
+github.com/cloudflare/circl/sign/mldsa/mldsa87
+github.com/cloudflare/circl/sign/mldsa/mldsa87/internal
+github.com/cloudflare/circl/simd/keccakf1600
+# github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc
+## explicit
+github.com/davecgh/go-spew/spew
+# github.com/diskfs/go-diskfs v1.7.0
+## explicit; go 1.24.0
+github.com/diskfs/go-diskfs
+github.com/diskfs/go-diskfs/backend
+github.com/diskfs/go-diskfs/backend/file
+github.com/diskfs/go-diskfs/disk
+github.com/diskfs/go-diskfs/filesystem
+github.com/diskfs/go-diskfs/filesystem/ext4
+github.com/diskfs/go-diskfs/filesystem/ext4/crc
+github.com/diskfs/go-diskfs/filesystem/ext4/md4
+github.com/diskfs/go-diskfs/filesystem/fat32
+github.com/diskfs/go-diskfs/filesystem/iso9660
+github.com/diskfs/go-diskfs/filesystem/squashfs
+github.com/diskfs/go-diskfs/partition
+github.com/diskfs/go-diskfs/partition/gpt
+github.com/diskfs/go-diskfs/partition/mbr
+github.com/diskfs/go-diskfs/partition/part
+github.com/diskfs/go-diskfs/util
+# github.com/djherbis/times v1.6.0
+## explicit; go 1.16
+github.com/djherbis/times
+# github.com/dsoprea/go-exfat v0.0.0-20190906070738-5e932fbdb589
+## explicit; go 1.13
+github.com/dsoprea/go-exfat
+# github.com/dsoprea/go-logging v0.0.0-20200710184922-b02d349568dd
+## explicit; go 1.13
+github.com/dsoprea/go-logging
+# github.com/dustin/go-humanize v1.0.1
+## explicit; go 1.16
+github.com/dustin/go-humanize
+# github.com/elliotwutingfeng/asciiset v0.0.0-20260129054604-cfde2086bc57
+## explicit; go 1.11
+github.com/elliotwutingfeng/asciiset
+# github.com/go-errors/errors v1.5.1
+## explicit; go 1.14
+github.com/go-errors/errors
+# github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
+## explicit; go 1.13
+github.com/go-git/gcfg
+github.com/go-git/gcfg/scanner
+github.com/go-git/gcfg/token
+github.com/go-git/gcfg/types
+# github.com/go-git/go-billy/v5 v5.9.0
+## explicit; go 1.25.0
+github.com/go-git/go-billy/v5
+# github.com/go-git/go-git/v5 v5.19.0
+## explicit; go 1.25.0
+github.com/go-git/go-git/v5/internal/path_util
+github.com/go-git/go-git/v5/plumbing/format/config
+github.com/go-git/go-git/v5/plumbing/format/gitignore
+github.com/go-git/go-git/v5/utils/ioutil
+# github.com/go-restruct/restruct v1.2.0-alpha
+## explicit; go 1.12
+github.com/go-restruct/restruct
+github.com/go-restruct/restruct/expr
+# github.com/gobwas/glob v0.2.3
+## explicit
+github.com/gobwas/glob
+github.com/gobwas/glob/compiler
+github.com/gobwas/glob/match
+github.com/gobwas/glob/syntax
+github.com/gobwas/glob/syntax/ast
+github.com/gobwas/glob/syntax/lexer
+github.com/gobwas/glob/util/runes
+github.com/gobwas/glob/util/strings
+# github.com/google/go-containerregistry v0.20.6
+## explicit; go 1.24
+github.com/google/go-containerregistry/internal/and
+github.com/google/go-containerregistry/internal/httptest
+github.com/google/go-containerregistry/internal/verify
+github.com/google/go-containerregistry/pkg/registry
+github.com/google/go-containerregistry/pkg/v1
+github.com/google/go-containerregistry/pkg/v1/types
+# github.com/google/osv-scalibr v0.5.3
+## explicit; go 1.26.3
+github.com/google/osv-scalibr/artifact/image/symlink
+github.com/google/osv-scalibr/binary/proto/config_go_proto
+github.com/google/osv-scalibr/binary/proto/metadata
+github.com/google/osv-scalibr/binary/proto/scan_result_go_proto
+github.com/google/osv-scalibr/common/io/discard
+github.com/google/osv-scalibr/extractor
+github.com/google/osv-scalibr/extractor/filesystem
+github.com/google/osv-scalibr/extractor/filesystem/embeddedfs/common
+github.com/google/osv-scalibr/extractor/filesystem/internal
+github.com/google/osv-scalibr/extractor/filesystem/internal/linefinder
+github.com/google/osv-scalibr/extractor/filesystem/internal/units
+github.com/google/osv-scalibr/extractor/filesystem/language/erlang/mixlock/purl
+github.com/google/osv-scalibr/extractor/filesystem/language/golang/purl
+github.com/google/osv-scalibr/extractor/filesystem/language/java/archive/metadata
+github.com/google/osv-scalibr/extractor/filesystem/language/java/javalockfile
+github.com/google/osv-scalibr/extractor/filesystem/language/java/purl
+github.com/google/osv-scalibr/extractor/filesystem/language/javascript/metadata
+github.com/google/osv-scalibr/extractor/filesystem/language/javascript/packagejson
+github.com/google/osv-scalibr/extractor/filesystem/language/javascript/packagejson/metadata
+github.com/google/osv-scalibr/extractor/filesystem/language/javascript/purl
+github.com/google/osv-scalibr/extractor/filesystem/language/php/purl
+github.com/google/osv-scalibr/extractor/filesystem/language/python/pypipurl
+github.com/google/osv-scalibr/extractor/filesystem/language/python/wheelegg
+github.com/google/osv-scalibr/extractor/filesystem/language/ruby/gemspec
+github.com/google/osv-scalibr/extractor/filesystem/misc/bazelmaven/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/apk/apkutil
+github.com/google/osv-scalibr/extractor/filesystem/os/apk/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/cos/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/dpkg
+github.com/google/osv-scalibr/extractor/filesystem/os/dpkg/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/ecosystem
+github.com/google/osv-scalibr/extractor/filesystem/os/flatpak/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/kernel/module/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/kernel/vmlinuz/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/nix/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/osrelease
+github.com/google/osv-scalibr/extractor/filesystem/os/pacman/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/portage/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/purl
+github.com/google/osv-scalibr/extractor/filesystem/os/rpm/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/snap/metadata
+github.com/google/osv-scalibr/extractor/filesystem/os/spack/metadata
+github.com/google/osv-scalibr/extractor/filesystem/osv
+github.com/google/osv-scalibr/extractor/filesystem/sbom/cdx/metadata
+github.com/google/osv-scalibr/extractor/filesystem/sbom/cdx/purl
+github.com/google/osv-scalibr/extractor/filesystem/sbom/spdx/metadata
+github.com/google/osv-scalibr/extractor/filesystem/sbom/spdx/purl
+github.com/google/osv-scalibr/extractor/filesystem/simplefileapi
+github.com/google/osv-scalibr/extractor/standalone/windows/common/metadata
+github.com/google/osv-scalibr/extractor/standalone/windows/common/purl
+github.com/google/osv-scalibr/fs
+github.com/google/osv-scalibr/fs/diriterate
+github.com/google/osv-scalibr/inventory
+github.com/google/osv-scalibr/inventory/location
+github.com/google/osv-scalibr/inventory/osvecosystem
+github.com/google/osv-scalibr/inventory/vex
+github.com/google/osv-scalibr/log
+github.com/google/osv-scalibr/plugin
+github.com/google/osv-scalibr/purl
+github.com/google/osv-scalibr/purl/ecosystem
+github.com/google/osv-scalibr/purl/purlproto
+github.com/google/osv-scalibr/semantic
+github.com/google/osv-scalibr/stats
+github.com/google/osv-scalibr/veles
+github.com/google/osv-scalibr/veles/sensitiveinformation
+# github.com/google/pprof v0.0.0-20250403155104-27863c87afa6
+## explicit; go 1.23
+# github.com/google/uuid v1.6.0
+## explicit
+github.com/google/uuid
+# github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99
+## explicit
+github.com/jbenet/go-context/io
+# github.com/klauspost/compress v1.18.6
+## explicit; go 1.24
+github.com/klauspost/compress
+github.com/klauspost/compress/fse
+github.com/klauspost/compress/huff0
+github.com/klauspost/compress/internal/cpuinfo
+github.com/klauspost/compress/internal/le
+github.com/klauspost/compress/internal/snapref
+github.com/klauspost/compress/zstd
+github.com/klauspost/compress/zstd/internal/xxhash
+# github.com/knqyf263/go-rpmdb v0.1.2-0.20260720080917-eb60160a4db8
+## explicit; go 1.22.0
+github.com/knqyf263/go-rpmdb/pkg
+github.com/knqyf263/go-rpmdb/pkg/bdb
+github.com/knqyf263/go-rpmdb/pkg/db
+github.com/knqyf263/go-rpmdb/pkg/ndb
+github.com/knqyf263/go-rpmdb/pkg/sqlite3
+# github.com/landlock-lsm/go-landlock v0.11.2
+## explicit; go 1.26.0
+github.com/landlock-lsm/go-landlock/landlock
+github.com/landlock-lsm/go-landlock/landlock/internal
+github.com/landlock-lsm/go-landlock/landlock/syscall
+# github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543
+## explicit; go 1.12
+github.com/lunixbochs/struc
+# github.com/masahiro331/go-ext4-filesystem v0.0.0-20260423010602-fe51f5b5e52b
+## explicit; go 1.18
+github.com/masahiro331/go-ext4-filesystem/ext4
+github.com/masahiro331/go-ext4-filesystem/log
+# github.com/mattn/go-isatty v0.0.22
+## explicit; go 1.21
+github.com/mattn/go-isatty
+# github.com/ncruces/go-strftime v1.0.0
+## explicit; go 1.17
+github.com/ncruces/go-strftime
+# github.com/opencontainers/go-digest v1.0.0
+## explicit; go 1.13
+github.com/opencontainers/go-digest
+# github.com/opencontainers/image-spec v1.1.1
+## explicit; go 1.18
+github.com/opencontainers/image-spec/specs-go
+github.com/opencontainers/image-spec/specs-go/v1
+# github.com/ossf/osv-schema/bindings/go v0.0.0-20261130090941-7a3885a91a2f
+## explicit; go 1.25.8
+github.com/ossf/osv-schema/bindings/go/osvconstants
+github.com/ossf/osv-schema/bindings/go/osvschema
+# github.com/package-url/packageurl-go v0.1.7
+## explicit; go 1.18
+github.com/package-url/packageurl-go
+# github.com/pierrec/lz4/v4 v4.1.26
+## explicit; go 1.17
+github.com/pierrec/lz4/v4
+github.com/pierrec/lz4/v4/internal/lz4block
+github.com/pierrec/lz4/v4/internal/lz4errors
+github.com/pierrec/lz4/v4/internal/lz4stream
+github.com/pierrec/lz4/v4/internal/xxh32
+# github.com/pkg/errors v0.9.1
+## explicit
+github.com/pkg/errors
+# github.com/pkg/xattr v0.4.12
+## explicit; go 1.14
+github.com/pkg/xattr
+# github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+## explicit; go 1.12
+github.com/remyoudompheng/bigfft
+# github.com/rust-secure-code/go-rustaudit v0.0.0-20250226111315-e20ec32e963c
+## explicit; go 1.18
+github.com/rust-secure-code/go-rustaudit
+# github.com/sirupsen/logrus v1.9.4
+## explicit; go 1.17
+github.com/sirupsen/logrus
+# github.com/tidwall/gjson v1.19.0
+## explicit; go 1.23
+github.com/tidwall/gjson
+# github.com/tidwall/match v1.2.0
+## explicit; go 1.15
+github.com/tidwall/match
+# github.com/tidwall/pretty v1.2.1
+## explicit; go 1.16
+github.com/tidwall/pretty
+# github.com/ulikunitz/xz v0.5.15
+## explicit; go 1.12
+github.com/ulikunitz/xz
+github.com/ulikunitz/xz/internal/hash
+github.com/ulikunitz/xz/internal/xlog
+github.com/ulikunitz/xz/lzma
+# go.uber.org/multierr v1.11.0
+## explicit; go 1.19
+go.uber.org/multierr
+# go.uber.org/zap v1.28.0
+## explicit; go 1.19
+go.uber.org/zap
+go.uber.org/zap/buffer
+go.uber.org/zap/internal
+go.uber.org/zap/internal/bufferpool
+go.uber.org/zap/internal/color
+go.uber.org/zap/internal/exit
+go.uber.org/zap/internal/pool
+go.uber.org/zap/internal/stacktrace
+go.uber.org/zap/zapcore
+# golang.org/x/net v0.54.0
+## explicit; go 1.25.0
+golang.org/x/net/context
+# golang.org/x/sync v0.24.0
+## explicit; go 1.26.0
+golang.org/x/sync/errgroup
+golang.org/x/sync/semaphore
+# golang.org/x/sys v0.49.0
+## explicit; go 1.26.0
+golang.org/x/sys/cpu
+golang.org/x/sys/unix
+golang.org/x/sys/windows
+# golang.org/x/text v0.37.0
+## explicit; go 1.25.0
+golang.org/x/text/cases
+golang.org/x/text/internal
+golang.org/x/text/internal/language
+golang.org/x/text/internal/language/compact
+golang.org/x/text/internal/tag
+golang.org/x/text/language
+golang.org/x/text/transform
+golang.org/x/text/unicode/norm
+# golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da
+## explicit; go 1.18
+golang.org/x/xerrors
+golang.org/x/xerrors/internal
+# google.golang.org/protobuf v1.36.12
+## explicit; go 1.23
+google.golang.org/protobuf/encoding/protojson
+google.golang.org/protobuf/encoding/prototext
+google.golang.org/protobuf/encoding/protowire
+google.golang.org/protobuf/internal/descfmt
+google.golang.org/protobuf/internal/descopts
+google.golang.org/protobuf/internal/detrand
+google.golang.org/protobuf/internal/editiondefaults
+google.golang.org/protobuf/internal/encoding/defval
+google.golang.org/protobuf/internal/encoding/json
+google.golang.org/protobuf/internal/encoding/messageset
+google.golang.org/protobuf/internal/encoding/tag
+google.golang.org/protobuf/internal/encoding/text
+google.golang.org/protobuf/internal/errors
+google.golang.org/protobuf/internal/filedesc
+google.golang.org/protobuf/internal/filetype
+google.golang.org/protobuf/internal/flags
+google.golang.org/protobuf/internal/genid
+google.golang.org/protobuf/internal/impl
+google.golang.org/protobuf/internal/order
+google.golang.org/protobuf/internal/pragma
+google.golang.org/protobuf/internal/protolazy
+google.golang.org/protobuf/internal/set
+google.golang.org/protobuf/internal/strs
+google.golang.org/protobuf/internal/version
+google.golang.org/protobuf/proto
+google.golang.org/protobuf/reflect/protoreflect
+google.golang.org/protobuf/reflect/protoregistry
+google.golang.org/protobuf/runtime/protoiface
+google.golang.org/protobuf/runtime/protoimpl
+google.golang.org/protobuf/types/known/anypb
+google.golang.org/protobuf/types/known/durationpb
+google.golang.org/protobuf/types/known/structpb
+google.golang.org/protobuf/types/known/timestamppb
+# gopkg.in/warnings.v0 v0.1.2
+## explicit
+gopkg.in/warnings.v0
+# kernel.org/pub/linux/libs/security/libcap/psx v1.2.78
+## explicit; go 1.11
+kernel.org/pub/linux/libs/security/libcap/psx
+# modernc.org/libc v1.72.3
+## explicit; go 1.25.0
+modernc.org/libc
+modernc.org/libc/errno
+modernc.org/libc/fcntl
+modernc.org/libc/fts
+modernc.org/libc/grp
+modernc.org/libc/honnef.co/go/netdb
+modernc.org/libc/langinfo
+modernc.org/libc/limits
+modernc.org/libc/netdb
+modernc.org/libc/netinet/in
+modernc.org/libc/poll
+modernc.org/libc/pthread
+modernc.org/libc/pwd
+modernc.org/libc/signal
+modernc.org/libc/stdio
+modernc.org/libc/stdlib
+modernc.org/libc/sys/socket
+modernc.org/libc/sys/stat
+modernc.org/libc/sys/types
+modernc.org/libc/termios
+modernc.org/libc/time
+modernc.org/libc/unistd
+modernc.org/libc/utime
+modernc.org/libc/uuid
+modernc.org/libc/uuid/uuid
+modernc.org/libc/wctype
+# modernc.org/mathutil v1.7.1
+## explicit; go 1.21
+modernc.org/mathutil
+# modernc.org/memory v1.11.0
+## explicit; go 1.23.0
+modernc.org/memory
+# modernc.org/sqlite v1.50.1
+## explicit; go 1.25.0
+modernc.org/sqlite
+modernc.org/sqlite/lib
+modernc.org/sqlite/vfs
+modernc.org/sqlite/vtab
+# oras.land/oras-go/v2 v2.7.0
+## explicit; go 1.26.0
+oras.land/oras-go/v2
+oras.land/oras-go/v2/content
+oras.land/oras-go/v2/errdef
+oras.land/oras-go/v2/internal/cas
+oras.land/oras-go/v2/internal/container/set
+oras.land/oras-go/v2/internal/copyutil
+oras.land/oras-go/v2/internal/descriptor
+oras.land/oras-go/v2/internal/docker
+oras.land/oras-go/v2/internal/httputil
+oras.land/oras-go/v2/internal/interfaces
+oras.land/oras-go/v2/internal/ioutil
+oras.land/oras-go/v2/internal/manifestutil
+oras.land/oras-go/v2/internal/platform
+oras.land/oras-go/v2/internal/registryutil
+oras.land/oras-go/v2/internal/spec
+oras.land/oras-go/v2/internal/status
+oras.land/oras-go/v2/internal/syncutil
+oras.land/oras-go/v2/registry
+oras.land/oras-go/v2/registry/remote
+oras.land/oras-go/v2/registry/remote/auth
+oras.land/oras-go/v2/registry/remote/errcode
+oras.land/oras-go/v2/registry/remote/internal/errutil
+oras.land/oras-go/v2/registry/remote/retry
+# www.velocidex.com/golang/go-ntfs v0.2.0
+## explicit; go 1.18
+www.velocidex.com/golang/go-ntfs/parser

@@ -1,0 +1,21 @@
+VM tests of deploy/ (run inside a test VM, never on a workstation's
+docker or cluster). Each prints "ok" or "FAIL" per check and exits
+non-zero when one failed. The VM needs shirudo with python-runtime and a
+Python patch loaded, k3s (containerd 2.x, NRI on by default), Docker
+>= 29.2 with "nri-opts": {"enable": true, "socket-path":
+"/var/run/docker-nri/nri.sock"} (another socket than containerd's), and
+the images:
+
+  docker build -t shirudo-test/pyvuln:1 pyvuln/   (pyjwt 2.13.0, urllib3 2.7.0, ENV PYTHONPATH=/app)
+  docker save shirudo-test/pyvuln:1 | k3s ctr -n k8s.io images import -
+  helm install shirudo deploy/helm/shirudo -n shirudo-system --set image.pullPolicy=Never
+
+The k8s scripts take the chart from ../helm/shirudo, or from $CHART.
+
+lib.sh               checks and the pod helper the k8s scripts share
+k8s-nri-test.sh      pods under the NRI plugin: patch active, the image's PYTHONPATH kept,
+                     read-only mount, opt-outs, kube-system, host network
+k8s-webhook-test.sh  webhook with csi: opt-in default, no PYTHONPATH over the image's,
+                     merge, baseline/restricted, caBundle restored, failurePolicy Ignore
+latency.sh           docker run latency: no plugin, NRI plugin, shirudo-runc
+latency-k8s.sh       pod create->Succeeded: none, NRI, webhook

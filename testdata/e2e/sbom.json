@@ -1,0 +1,698 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000000",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-11-29T16:43:56Z",
+  "tools": {
+   "components": [
+    {
+     "name": "shirudo-agent",
+     "type": "application",
+     "version": "0.1.0"
+    }
+   ]
+  },
+  "component": {
+   "bom-ref": "host",
+   "type": "device",
+   "name": "Ubuntu 24.04.5 LTS",
+   "properties": [
+    {
+     "name": "shirudo:host:release",
+     "value": "6.8.0-149-generic"
+    },
+    {
+     "name": "shirudo:host:machine",
+     "value": "x86_64"
+    },
+    {
+     "name": "shirudo:host:bpf_lsm_active",
+     "value": "false"
+    },
+    {
+     "name": "shirudo:host:btf_vmlinux",
+     "value": "true"
+    },
+    {
+     "name": "shirudo:host:kernel_build_id",
+     "value": "ad6268088487555e3370af5898f6857cd19f93e0"
+    },
+    {
+     "name": "shirudo:host:lockdown",
+     "value": "none"
+    },
+    {
+     "name": "shirudo:host:efi",
+     "value": "false"
+    },
+    {
+     "name": "shirudo:host:kernel_package",
+     "value": "linux-image-6.8.0-149-generic"
+    },
+    {
+     "name": "shirudo:host:kernel_package_version",
+     "value": "6.8.0-149.149"
+    },
+    {
+     "name": "shirudo:host:version_signature",
+     "value": "Ubuntu 6.8.0-149.149-generic 6.8.12"
+    },
+    {
+     "name": "shirudo:host:lsm_readable",
+     "value": "true"
+    },
+    {
+     "name": "shirudo:host:lsm",
+     "value": "lockdown,capability,landlock,yama,apparmor"
+    },
+    {
+     "name": "shirudo:host:os:PRETTY_NAME",
+     "value": "Ubuntu 24.04.5 LTS"
+    },
+    {
+     "name": "shirudo:host:os:NAME",
+     "value": "Ubuntu"
+    },
+    {
+     "name": "shirudo:host:os:VERSION_ID",
+     "value": "24.04"
+    },
+    {
+     "name": "shirudo:host:os:VERSION_CODENAME",
+     "value": "noble"
+    },
+    {
+     "name": "shirudo:host:os:ID",
+     "value": "ubuntu"
+    },
+    {
+     "name": "shirudo:host:os:ID_LIKE",
+     "value": "debian"
+    },
+    {
+     "name": "shirudo:host:modules_disabled",
+     "value": "acquirewdt:blacklist advantech_ec_wdt:blacklist advantechwdt:blacklist algif_aead alim1535_wdt:blacklist alim7101_wdt:blacklist amd76x_edac:blacklist arkfb:blacklist asus_acpi:blacklist ath_pci:blacklist aty128fb:blacklist atyfb:blacklist bcm43xx:blacklist cadence_wdt:blacklist cirrusfb:blacklist cpu5wdt:blacklist cyber2000fb:blacklist cyblafb:blacklist da9052_wdt:blacklist da9055_wdt:blacklist da9062_wdt:blacklist da9063_wdt:blacklist de4x5:blacklist dv1394:blacklist dw_wdt:blacklist ebc_c384_wdt:blacklist eepro100:blacklist eth1394:blacklist eurotechwdt:blacklist evbug:blacklist exar_wdt:blacklist f71808e_wdt:blacklist garmin_gps:blacklist gx1fb:blacklist hgafb:blacklist hpwdt:blacklist i6300esb:blacklist i810fb:blacklist iTCO_vendor_support:blacklist iTCO_wdt:blacklist ib700wdt:blacklist ibmasr:blacklist ie6xx_wdt:blacklist intelfb:blacklist it8712f_wdt:blacklist it87_wdt:blacklist kempld_wdt:blacklist kyrofb:blacklist lxfb:blacklist machzwd:blacklist matroxfb_base:blacklist max63xx_wdt:blacklist mb862xxfb:blacklist mei_wdt:blacklist mena21_wdt:blacklist menf21bmc_wdt:blacklist menz69_wdt:blacklist mlx_wdt:blacklist neofb:blacklist ni903x_wdt:blacklist nic7018_wdt:blacklist nv_tco:blacklist nvidiafb:blacklist of_xilinx_wdt:blacklist ohci1394:blacklist pc87413_wdt:blacklist pcspkr:blacklist pcwd_pci:blacklist pcwd_usb:blacklist pm2fb:blacklist pm3fb:blacklist pretimeout_panic:blacklist prism54:blacklist radeonfb:blacklist rave_sp_wdt:blacklist raw1394:blacklist retu_wdt:blacklist rivafb:blacklist s1d13xxxfb:blacklist s3fb:blacklist savagefb:blacklist sbc60xxwdt:blacklist sbc_epx_c3:blacklist sbc_fitpc2_wdt:blacklist sbp2:blacklist sc1200wdt:blacklist sch311x_wdt:blacklist simatic_ipc_wdt:blacklist sisfb:blacklist smsc37b787_wdt:blacklist snd_aw2:blacklist snd_intel8x0m:blacklist snd_mixer_oss:blacklist snd_pcm_oss:blacklist snd_pcsp:blacklist softdog:blacklist sp5100_tco:blacklist sstfb:blacklist tdfxfb:blacklist tqmx86_wdt:blacklist tridentfb:blacklist twl4030_wdt:blacklist udlfb:blacklist usbkbd:blacklist usbmouse:blacklist vfb:blacklist via_wdt:blacklist viafb:blacklist video1394:blacklist vt8623fb:blacklist w83627hf_wdt:blacklist w83877f_wdt:blacklist w83977f_wdt:blacklist wafer5823wdt:blacklist wdat_wdt:blacklist wdt_pci:blacklist wm831x_wdt:blacklist wm8350_wdt:blacklist xen_wdt:blacklist ziirave_wdt:blacklist"
+    },
+    {
+     "name": "shirudo:host:kconfig",
+     "value": "CONFIG_BPF_LSM=y CONFIG_BPF_SYSCALL=y CONFIG_DEBUG_INFO_BTF=y"
+    },
+    {
+     "name": "shirudo:complete",
+     "value": "yes"
+    },
+    {
+     "name": "shirudo:scopes-complete",
+     "value": "yes"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "c-7e242212620eca47a0bb",
+   "type": "library",
+   "name": "linux-image-6.8.0-149-generic",
+   "version": "6.8.0-149.149",
+   "purl": "pkg:deb/ubuntu/linux-signed@6.8.0-149.149?distro=ubuntu-24.04",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "loaded"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "deb"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "dpkg"
+    },
+    {
+     "name": "shirudo:package-arch",
+     "value": "amd64"
+    },
+    {
+     "name": "shirudo:source-package",
+     "value": "linux-signed"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c-a0f40b64962fb59dac3b",
+   "type": "library",
+   "name": "linux-modules-6.8.0-149-generic",
+   "version": "6.8.0-149.149",
+   "purl": "pkg:deb/ubuntu/linux@6.8.0-149.149?distro=ubuntu-24.04",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "installed"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "deb"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "dpkg"
+    },
+    {
+     "name": "shirudo:package-arch",
+     "value": "amd64"
+    },
+    {
+     "name": "shirudo:source-package",
+     "value": "linux"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c-6fae7a0f0edfc346ec97",
+   "type": "library",
+   "name": "openssl",
+   "version": "3.0.13-0ubuntu3.16",
+   "purl": "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.16?distro=ubuntu-24.04",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "installed"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "deb"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "dpkg"
+    },
+    {
+     "name": "shirudo:package-arch",
+     "value": "amd64"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c-4e0a3a09879acecc24d6",
+   "type": "library",
+   "name": "python3-jwt",
+   "version": "2.7.0-1ubuntu0.6",
+   "purl": "pkg:deb/ubuntu/pyjwt@2.7.0-1ubuntu0.6?distro=ubuntu-24.04",
+   "pedigree": {
+    "ancestors": [
+     {
+      "type": "library",
+      "name": "pyjwt",
+      "version": "2.7.0",
+      "purl": "pkg:pypi/pyjwt@2.7.0"
+     }
+    ]
+   },
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "installed"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "deb"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "dpkg"
+    },
+    {
+     "name": "shirudo:package-arch",
+     "value": "all"
+    },
+    {
+     "name": "shirudo:source-package",
+     "value": "pyjwt"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c-31c3a9dce3a77640640b",
+   "type": "operating-system",
+   "name": "linux",
+   "version": "6.8.0-149-generic",
+   "purl": "pkg:deb/ubuntu/linux@6.8.0-149.149?distro=ubuntu-24.04",
+   "pedigree": {
+    "ancestors": [
+     {
+      "type": "operating-system",
+      "name": "linux",
+      "version": "6.8.0-149",
+      "purl": "pkg:generic/linux@6.8.0-149?arch=x86_64&distro=ubuntu-24.04"
+     }
+    ]
+   },
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "loaded"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "kernel"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "uname"
+    },
+    {
+     "name": "shirudo:distro",
+     "value": "ubuntu-24.04"
+    },
+    {
+     "name": "shirudo:kernel-build-id",
+     "value": "ad6268088487555e3370af5898f6857cd19f93e0"
+    },
+    {
+     "name": "shirudo:kernel-package-version",
+     "value": "6.8.0-149.149"
+    },
+    {
+     "name": "shirudo:property:bpf_lsm",
+     "value": "inactive"
+    },
+    {
+     "name": "shirudo:property:btf",
+     "value": "yes"
+    },
+    {
+     "name": "shirudo:property:build_id",
+     "value": "ad6268088487555e3370af5898f6857cd19f93e0"
+    },
+    {
+     "name": "shirudo:property:kconfig.CONFIG_BPF_LSM",
+     "value": "y"
+    },
+    {
+     "name": "shirudo:property:kconfig.CONFIG_BPF_SYSCALL",
+     "value": "y"
+    },
+    {
+     "name": "shirudo:property:kconfig.CONFIG_DEBUG_INFO_BTF",
+     "value": "y"
+    },
+    {
+     "name": "shirudo:property:module.algif_aead",
+     "value": "blocked"
+    },
+    {
+     "name": "shirudo:property:module.nf_tables",
+     "value": "loaded"
+    },
+    {
+     "name": "shirudo:property:module.sctp",
+     "value": "available"
+    },
+    {
+     "name": "shirudo:property:module.xfs",
+     "value": "available"
+    },
+    {
+     "name": "shirudo:property:release",
+     "value": "6.8.0-149-generic"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c-d7443132aac67a290969",
+   "type": "library",
+   "name": "PyJWT",
+   "version": "2.7.0",
+   "purl": "pkg:deb/ubuntu/pyjwt@2.7.0-1ubuntu0.6?distro=ubuntu-24.04",
+   "pedigree": {
+    "ancestors": [
+     {
+      "type": "library",
+      "name": "pyjwt",
+      "version": "2.7.0",
+      "purl": "pkg:pypi/pyjwt@2.7.0"
+     }
+    ]
+   },
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "in-use"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "pypi"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "python-metadata"
+    },
+    {
+     "name": "shirudo:package",
+     "value": "pkg:deb/ubuntu/python3-jwt@2.7.0-1ubuntu0.6?arch=all&distro=ubuntu-24.04"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/lib/python3/dist-packages/PyJWT-2.7.0.dist-info"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "c-04b1a2444a6a9e98bd16",
+   "type": "library",
+   "name": "urllib3",
+   "version": "2.0.7",
+   "purl": "pkg:deb/ubuntu/python-urllib3@2.0.7-1ubuntu0.8?distro=ubuntu-24.04",
+   "pedigree": {
+    "ancestors": [
+     {
+      "type": "library",
+      "name": "urllib3",
+      "version": "2.0.7",
+      "purl": "pkg:pypi/urllib3@2.0.7"
+     }
+    ]
+   },
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "in-use"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "pypi"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "python-metadata"
+    },
+    {
+     "name": "shirudo:package",
+     "value": "pkg:deb/ubuntu/python3-urllib3@2.0.7-1ubuntu0.8?arch=all&distro=ubuntu-24.04"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/lib/python3/dist-packages/urllib3-2.0.7.dist-info"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "c-b5c0ede8a0888ef2916e",
+   "type": "library",
+   "name": "PyJWT",
+   "version": "2.15.1",
+   "purl": "pkg:pypi/pyjwt@2.15.1",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "df3cbf85fbfa4e9b737fd48332c3659ed8da70c9f53bf16d0c63e4dca1e50227"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "in-use"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "pypi"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "python-metadata"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/local/lib/python3.12/site-packages/pyjwt-2.15.1.dist-info"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "c-a1e6c5666a38fd76d37f",
+   "type": "library",
+   "name": "PyJWT",
+   "version": "2.15.1",
+   "purl": "pkg:pypi/pyjwt@2.15.1",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "250a0efd54843a5f039129ded091133469e575805dbffb00499b1cbc8cf542f2"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "in-use"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "pypi"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "python-metadata"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/local/lib/python3.12/site-packages/pyjwt-2.15.1.dist-info"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "c-955ed0952b27faf2bb44",
+   "type": "file",
+   "name": "sshd",
+   "purl": "pkg:deb/ubuntu/openssh@1:9.6p1-3ubuntu13.20?distro=ubuntu-24.04",
+   "pedigree": {
+    "ancestors": [
+     {
+      "type": "file",
+      "name": "openssh",
+      "version": "9.6p1",
+      "purl": "pkg:generic/openssh@9.6p1"
+     }
+    ]
+   },
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "host"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "loaded"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "file"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "proc exe"
+    },
+    {
+     "name": "shirudo:build-id",
+     "value": "51810eb2523fb4f6c73346eb5f32c3e0edd06b88"
+    },
+    {
+     "name": "shirudo:package",
+     "value": "pkg:deb/ubuntu/openssh-server@1%3A9.6p1-3ubuntu13.20?arch=amd64&distro=ubuntu-24.04"
+    },
+    {
+     "name": "shirudo:property:build_id",
+     "value": "51810eb2523fb4f6c73346eb5f32c3e0edd06b88"
+    },
+    {
+     "name": "shirudo:property:symtab",
+     "value": "no"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/sbin/sshd"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "c-d33996754ebf8922cf23",
+   "type": "library",
+   "name": "PyJWT",
+   "version": "2.15.1",
+   "purl": "pkg:pypi/pyjwt@2.15.1",
+   "properties": [
+    {
+     "name": "shirudo:scope",
+     "value": "4c0cff4627ac6875d5b5a8e4768fe06dad9decc65360e9e1e64af4a483ce01a8"
+    },
+    {
+     "name": "shirudo:runtime",
+     "value": "in-use"
+    },
+    {
+     "name": "shirudo:ecosystem",
+     "value": "pypi"
+    },
+    {
+     "name": "shirudo:pids",
+     "value": "1000"
+    },
+    {
+     "name": "shirudo:source",
+     "value": "python-metadata"
+    }
+   ],
+   "evidence": {
+    "occurrences": [
+     {
+      "location": "/usr/local/lib/python3.12/site-packages/pyjwt-2.15.1.dist-info"
+     }
+    ]
+   }
+  },
+  {
+   "bom-ref": "container-df3cbf85fbfa4e9b",
+   "type": "container",
+   "name": "example/app:1",
+   "version": "",
+   "properties": [
+    {
+     "name": "shirudo:container-id",
+     "value": "df3cbf85fbfa4e9b737fd48332c3659ed8da70c9f53bf16d0c63e4dca1e50227"
+    },
+    {
+     "name": "shirudo:container-runtime",
+     "value": "docker"
+    },
+    {
+     "name": "shirudo:name",
+     "value": "app-1"
+    },
+    {
+     "name": "shirudo:container-os",
+     "value": "debian-13"
+    },
+    {
+     "name": "shirudo:complete",
+     "value": "yes"
+    }
+   ]
+  },
+  {
+   "bom-ref": "container-250a0efd54843a5f",
+   "type": "container",
+   "name": "example/app:1",
+   "version": "",
+   "properties": [
+    {
+     "name": "shirudo:container-id",
+     "value": "250a0efd54843a5f039129ded091133469e575805dbffb00499b1cbc8cf542f2"
+    },
+    {
+     "name": "shirudo:container-runtime",
+     "value": "docker"
+    },
+    {
+     "name": "shirudo:name",
+     "value": "app-2"
+    },
+    {
+     "name": "shirudo:container-os",
+     "value": "debian-13"
+    },
+    {
+     "name": "shirudo:complete",
+     "value": "yes"
+    }
+   ]
+  },
+  {
+   "bom-ref": "container-4c0cff4627ac6875",
+   "type": "container",
+   "name": "example/app:1",
+   "version": "",
+   "properties": [
+    {
+     "name": "shirudo:container-id",
+     "value": "4c0cff4627ac6875d5b5a8e4768fe06dad9decc65360e9e1e64af4a483ce01a8"
+    },
+    {
+     "name": "shirudo:container-runtime",
+     "value": "docker"
+    },
+    {
+     "name": "shirudo:name",
+     "value": "app-3"
+    },
+    {
+     "name": "shirudo:container-os",
+     "value": "debian-13"
+    },
+    {
+     "name": "shirudo:complete",
+     "value": "yes"
+    }
+   ]
+  }
+ ],
+ "dependencies": []
+}

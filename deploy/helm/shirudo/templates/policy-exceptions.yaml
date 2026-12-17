@@ -1,0 +1,23 @@
+{{- if .Values.kyverno.policyException }}
+# Kyverno >= 1.11 (PolicyException v2; enable exceptions in Kyverno with
+# --enablePolicyException and, if restricted, --exceptionNamespace).
+apiVersion: kyverno.io/v2
+kind: PolicyException
+metadata:
+  name: {{ include "shirudo.fullname" . }}-node
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+spec:
+  exceptions:
+    {{- range .Values.kyverno.policies }}
+    - policyName: {{ .name }}
+      ruleNames: {{ .rules | default (list "*") | toJson }}
+    {{- end }}
+  match:
+    any:
+      - resources:
+          kinds: [Pod, DaemonSet]
+          namespaces: [{{ .Release.Namespace }}]
+          selector:
+            matchLabels: {{- include "shirudo.selector" . | nindent 14 }}
+{{- end }}

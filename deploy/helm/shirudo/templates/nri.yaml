@@ -1,0 +1,87 @@
+{{- if .Values.nri.enabled }}
+# The NRI plugin does not talk to the API server: an account of its own
+# with no token and no role.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "shirudo.fullname" . }}-nri
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "shirudo.fullname" . }}-nri
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: nri
+spec:
+  selector:
+    matchLabels: {{- include "shirudo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: nri
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 10%}
+  template:
+    metadata:
+      labels: {{- include "shirudo.selector" . | nindent 8 }}
+        app.kubernetes.io/component: nri
+      annotations:
+        checksum/policy: {{ include "shirudo.policy" . | sha256sum }}
+        shirudo.dev/inject: "false"
+    spec:
+      serviceAccountName: {{ include "shirudo.fullname" . }}-nri
+      automountServiceAccountToken: false
+      {{- include "shirudo.scheduling" . | nindent 6 }}
+      containers:
+        - name: nri
+          image: {{ include "shirudo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/usr/bin/shirudo-nri]
+          args:
+            - -config=/etc/shirudo/nri.json
+            - -host-root=/host
+            - -socket={{ .Values.nri.socketPath }}
+            - -idx={{ .Values.nri.pluginIndex }}
+            {{- if .Values.nri.verbose }}
+            - -v
+            {{- end }}
+          # Root for the runtime's NRI socket (root-only directory); no
+          # capabilities, no privilege: it only talks to the socket and
+          # reads the runtime directory.
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile: {type: RuntimeDefault}
+            {{- if .Values.openshift.enabled }}
+            seLinuxOptions: {type: spc_t}
+            {{- end }}
+          resources: {{- toYaml .Values.nri.resources | nindent 12 }}
+          volumeMounts:
+            - {name: nri-socket, mountPath: {{ dir .Values.nri.socketPath }}}
+            - {name: runtime, mountPath: /host/run/shirudo-runtime, readOnly: true, mountPropagation: HostToContainer}
+            # No propagation on these: neither is a mount point, and
+            # containerd finds the mount holding a path by string prefix,
+            # taking shirudo's private /run/shirudo for /run/shirudo-java
+            # ("is mounted on /run/shirudo but it is not a shared or slave
+            # mount"), which fails the container.
+            - {name: java, mountPath: /host/run/shirudo-java, readOnly: true}
+            - {name: envd, mountPath: /host/run/environment.d, readOnly: true}
+            - {name: policy, mountPath: /etc/shirudo, readOnly: true}
+      volumes:
+        - name: nri-socket
+          hostPath: {path: {{ dir .Values.nri.socketPath }}, type: DirectoryOrCreate}
+        - name: runtime
+          hostPath: {path: /run/shirudo-runtime, type: DirectoryOrCreate}
+        - name: java
+          hostPath: {path: /run/shirudo-java, type: DirectoryOrCreate}
+        - name: envd
+          hostPath: {path: /run/environment.d, type: DirectoryOrCreate}
+        - name: policy
+          configMap: {name: {{ include "shirudo.fullname" . }}-policy}
+{{- end }}

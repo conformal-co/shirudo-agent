@@ -1,0 +1,391 @@
+{
+ "about": "The packages as the agent reads them from the signed OCI indexes (internal/feed, docs/registry.md), for the tests: a version without builds is withdrawn; an audit build is the counterpart of the enforce build that binds to the same.",
+ "packages": [
+  {
+   "name": "cve-2024-14040",
+   "aliases": [
+    "example-kernel-bug"
+   ],
+   "mitigates": [
+    "CVE-2024-14040"
+   ],
+   "kind": "cve",
+   "versions": [
+    {
+     "version": "1.0.0",
+     "builds": [
+      {
+       "name": "ubuntu-24.04-lsm",
+       "digest": "sha256:1000000000000000000000000000000000000000000000000000000000000001",
+       "tag": "1.0.0-ubuntu-24.04-lsm",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ],
+         "btf": [
+          "yes"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "builds": [
+      {
+       "name": "ubuntu-24.04-lsm",
+       "digest": "sha256:1100000000000000000000000000000000000000000000000000000000000001",
+       "tag": "1.1.0-ubuntu-24.04-lsm",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ],
+         "btf": [
+          "yes"
+         ]
+        }
+       }
+      },
+      {
+       "name": "ubuntu-24.04-kprobe",
+       "digest": "sha256:1100000000000000000000000000000000000000000000000000000000000002",
+       "tag": "1.1.0-ubuntu-24.04-kprobe",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "btf": [
+          "yes"
+         ]
+        }
+       }
+      },
+      {
+       "name": "rhel-9-lsm",
+       "digest": "sha256:1100000000000000000000000000000000000000000000000000000000000003",
+       "tag": "1.1.0-rhel-9-lsm",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=rhel-9&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.14.0-570",
+          "fixed": "5.14.0-612"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ]
+        }
+       }
+      },
+      {
+       "name": "ubuntu-24.04-lsm-audit",
+       "digest": "sha256:b1f8d9a1f950043c79b4cf8518ecfd708bf09cf12f7c59a5b09740b598ebf950",
+       "tag": "1.1.0-ubuntu-24.04-lsm-audit",
+       "mode": "audit",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ],
+         "btf": [
+          "yes"
+         ]
+        }
+       }
+      },
+      {
+       "name": "ubuntu-24.04-kprobe-audit",
+       "digest": "sha256:103769b75203ffc2f11672cfc2db63a46c0008ce0fe052527b3a5e2e13262f34",
+       "tag": "1.1.0-ubuntu-24.04-kprobe-audit",
+       "mode": "audit",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "btf": [
+          "yes"
+         ]
+        }
+       }
+      },
+      {
+       "name": "rhel-9-lsm-audit",
+       "digest": "sha256:50c46fb5b609e4bb3cc13474b1b313e3fa14b6ea872f1ab42a972eb651cdb1a6",
+       "tag": "1.1.0-rhel-9-lsm-audit",
+       "mode": "audit",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=rhel-9&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.14.0-570",
+          "fixed": "5.14.0-612"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "builds": []
+    }
+   ]
+  },
+  {
+   "name": "cve-2024-14040-lsm-only",
+   "mitigates": [
+    "CVE-2024-14040"
+   ],
+   "kind": "cve",
+   "versions": [
+    {
+     "version": "1.0.0",
+     "builds": [
+      {
+       "name": "ubuntu-24.04-lsm",
+       "digest": "sha256:2000000000000000000000000000000000000000000000000000000000000001",
+       "tag": "1.0.0-ubuntu-24.04-lsm",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?distro=ubuntu-24.04&arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "6.8",
+          "fixed": "6.9"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cve-2026-101917",
+   "aliases": [
+    "pyjwt-example"
+   ],
+   "mitigates": [
+    "CVE-2026-101917"
+   ],
+   "kind": "cve",
+   "versions": [
+    {
+     "version": "1.0.0",
+     "builds": [
+      {
+       "name": "python",
+       "digest": "sha256:3000000000000000000000000000000000000000000000000000000000000001",
+       "tag": "1.0.0-python",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:pypi/pyjwt",
+        "ranges": [
+         {
+          "introduced": "2.0.0",
+          "fixed": "2.14.0"
+         }
+        ]
+       },
+       "requires": "python-runtime",
+       "runtime": "python"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cve-2026-123158",
+   "aliases": [
+    "sshole"
+   ],
+   "mitigates": [
+    "CVE-2026-123158"
+   ],
+   "kind": "cve",
+   "versions": [
+    {
+     "version": "1.0.0",
+     "builds": [
+      {
+       "name": "alpine-3.22-9.9_p2-r0",
+       "digest": "sha256:4000000000000000000000000000000000000000000000000000000000000001",
+       "tag": "1.0.0-alpine-3.22-9.9_p2-r0",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:apk/alpine/openssh",
+        "properties": {
+         "build_id": [
+          "d864aa77d864aa77d864aa77d864aa77d864aa77"
+         ]
+        }
+       }
+      },
+      {
+       "name": "ubuntu-24.04-13.14",
+       "digest": "sha256:4000000000000000000000000000000000000000000000000000000000000002",
+       "tag": "1.0.0-ubuntu-24.04-13.14",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:deb/ubuntu/openssh",
+        "properties": {
+         "build_id": [
+          "0000000000000000000000000000000000000000"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "python-runtime",
+   "kind": "runtime-loader",
+   "versions": [
+    {
+     "version": "1.3.0",
+     "builds": [
+      {
+       "name": "any",
+       "digest": "sha256:6f3e2f971273ea86644e231cd3ffdffbd4c74f975b7d2f08cac8855839cbadca",
+       "tag": "1.3.0-any",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/python"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "exec-guard",
+   "summary": "hardening: mitigates no vulnerability",
+   "kind": "hardening",
+   "versions": [
+    {
+     "version": "2.0.1",
+     "builds": [
+      {
+       "name": "lsm",
+       "digest": "sha256:5000000000000000000000000000000000000000000000000000000000000001",
+       "tag": "2.0.1-lsm",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.15"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ]
+        }
+       }
+      },
+      {
+       "name": "kprobe",
+       "digest": "sha256:5000000000000000000000000000000000000000000000000000000000000002",
+       "tag": "2.0.1-kprobe",
+       "mode": "enforce",
+       "binds_to": {
+        "purl": "pkg:generic/linux?arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.15"
+         }
+        ]
+       }
+      },
+      {
+       "name": "lsm-audit",
+       "digest": "sha256:c4849349003ecdd0168182ab11d5fdfadf14880956581402b32aadc7fc94b8b5",
+       "tag": "2.0.1-lsm-audit",
+       "mode": "audit",
+       "binds_to": {
+        "purl": "pkg:generic/linux?arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.15"
+         }
+        ],
+        "properties": {
+         "bpf_lsm": [
+          "active"
+         ]
+        }
+       }
+      },
+      {
+       "name": "kprobe-audit",
+       "digest": "sha256:48c3271cf6bbcad05e298bcd6ac306c8f4be50c10cfba1831422bbd1e2633b3d",
+       "tag": "2.0.1-kprobe-audit",
+       "mode": "audit",
+       "binds_to": {
+        "purl": "pkg:generic/linux?arch=x86_64",
+        "ranges": [
+         {
+          "introduced": "5.15"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

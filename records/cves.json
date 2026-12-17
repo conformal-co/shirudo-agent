@@ -1,0 +1,81 @@
+{
+ "cves": [
+  {
+   "id": "CVE-2024-14040",
+   "advisories": [
+    {"ecosystem": "AlmaLinux:9", "name": "kernel"},
+    {"ecosystem": "Rocky Linux:9", "name": "kernel"}
+   ],
+   "redhat": {"components": ["kernel", "kernel-rt"]}
+  },
+  {
+   "id": "CVE-2024-1086",
+   "advisories": [
+    {"ecosystem": "AlmaLinux:9", "name": "kernel"},
+    {"ecosystem": "Rocky Linux:9", "name": "kernel"}
+   ],
+   "redhat": {"components": ["kernel", "kernel-rt"]}
+  },
+  {
+   "id": "CVE-2026-101917"
+  },
+  {
+   "id": "CVE-2022-21661",
+   "summary": "WordPress: SQL injection through WP_Query",
+   "modified": "2026-11-30T00:00:00Z",
+   "affected": [
+    {
+     "package": {"purl": "pkg:generic/wordpress"},
+     "ranges": [{"type": "ECOSYSTEM", "events": [
+      {"introduced": "3.7"}, {"fixed": "3.7.37"},
+      {"introduced": "3.8"}, {"fixed": "3.8.37"},
+      {"introduced": "3.9"}, {"fixed": "3.9.35"},
+      {"introduced": "4.0"}, {"fixed": "4.0.34"},
+      {"introduced": "4.1"}, {"fixed": "4.1.34"},
+      {"introduced": "4.2"}, {"fixed": "4.2.31"},
+      {"introduced": "4.3"}, {"fixed": "4.3.27"},
+      {"introduced": "4.4"}, {"fixed": "4.4.26"},
+      {"introduced": "4.5"}, {"fixed": "4.5.25"},
+      {"introduced": "4.6"}, {"fixed": "4.6.22"},
+      {"introduced": "4.7"}, {"fixed": "4.7.22"},
+      {"introduced": "4.8"}, {"fixed": "4.8.18"},
+      {"introduced": "4.9"}, {"fixed": "4.9.19"},
+      {"introduced": "5.0"}, {"fixed": "5.0.15"},
+      {"introduced": "5.1"}, {"fixed": "5.1.12"},
+      {"introduced": "5.2"}, {"fixed": "5.2.14"},
+      {"introduced": "5.3"}, {"fixed": "5.3.11"},
+      {"introduced": "5.4"}, {"fixed": "5.4.9"},
+      {"introduced": "5.5"}, {"fixed": "5.5.8"},
+      {"introduced": "5.6"}, {"fixed": "5.6.7"},
+      {"introduced": "5.7"}, {"fixed": "5.7.5"},
+      {"introduced": "5.8"}, {"fixed": "5.8.3"}]}],
+     "database_specific": {"source": "shirudo", "urls": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2022-21661",
+      "https://wordpress.org/news/2022/01/wordpress-5-8-3-security-release/",
+      "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-6676-cqfm-gw84"]}
+    }
+   ]
+  },
+  {
+   "id": "CVE-2024-7347",
+   "summary": "nginx: buffer overread in ngx_http_mp4_module (exposed only where nginx is built with the module and the configuration has an mp4 directive)",
+   "modified": "2026-11-30T00:00:00Z",
+   "advisories": [
+    {"ecosystem": "AlmaLinux:9", "name": "nginx"},
+    {"ecosystem": "Rocky Linux:9", "name": "nginx"}
+   ],
+   "redhat": {"components": ["nginx"]},
+   "affected": [
+    {
+     "package": {"purl": "pkg:generic/nginx"},
+     "ranges": [{"type": "ECOSYSTEM", "events": [
+      {"introduced": "1.5.13"}, {"fixed": "1.26.2"},
+      {"introduced": "1.27.0"}, {"fixed": "1.27.1"}]}],
+     "database_specific": {"source": "shirudo", "urls": [
+      "https://nginx.org/en/security_advisories.html",
+      "https://nvd.nist.gov/vuln/detail/CVE-2024-7347"]}
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{{- if .Values.openshift.enabled }}
+{{- /* One SCC per node DaemonSet, bound to its ServiceAccount alone, with
+     what that DaemonSet's pod asks for and no more. */ -}}
+{{- $node := or .Values.node.install.enabled .Values.agent.enabled -}}
+{{- range $c := list
+      (dict "name" "nri" "on" .Values.nri.enabled "privileged" false "hostPID" false "hostPath" true)
+      (dict "name" "csi" "on" .Values.csi.enabled "privileged" true "hostPID" false "hostPath" true)
+      (dict "name" "node" "on" $node "privileged" true "hostPID" true "hostPath" $.Values.agent.enabled) }}
+{{- if $c.on }}
+---
+apiVersion: security.openshift.io/v1
+kind: SecurityContextConstraints
+metadata:
+  name: {{ include "shirudo.fullname" $ }}-{{ $c.name }}
+  labels: {{- include "shirudo.labels" $ | nindent 4 }}
+allowPrivilegedContainer: {{ $c.privileged }}
+allowPrivilegeEscalation: {{ $c.privileged }}
+allowHostDirVolumePlugin: {{ $c.hostPath }}
+allowHostPID: {{ $c.hostPID }}
+allowHostNetwork: false
+allowHostIPC: false
+allowHostPorts: false
+readOnlyRootFilesystem: false
+runAsUser: {type: RunAsAny}
+seLinuxContext: {type: RunAsAny}
+fsGroup: {type: RunAsAny}
+supplementalGroups: {type: RunAsAny}
+seccompProfiles: ["*"]
+volumes: [configMap, emptyDir, {{ if $c.hostPath }}hostPath, {{ end }}secret]
+users:
+  - system:serviceaccount:{{ $.Release.Namespace }}:{{ include "shirudo.fullname" $ }}-{{ $c.name }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,21 @@
+# /etc/shirudo/policy.toml: what shirudo-agent may do by itself.
+# Without this file the agent uses exactly these defaults. Copy it to
+# /etc/shirudo/policy.toml (owned by root, writable by root only) to change
+# them. Each kind: on | ask | audit | off.
+#   on     load what applies
+#   ask    list it; load once approved (shirudo-agent approve <package>)
+#   audit  load in audit mode, enforce after promote_after without a hit
+#   off    never load
+[auto]
+cve = "on"            # kernel CVE shields
+runtime = "ask"       # runtime patches (Python, Node.js, PHP, Java)
+hardening = "audit"   # shields that fix no CVE
+promote_after = "7d"
+majors = "ask"        # a new major version of a loaded shield
+# exclude = ["name"]  # never loaded, whatever the kind says
+
+# [registry]
+# url = "oci://registry.conformal.co/conformal"   # the registry's namespace
+# keys = "/etc/shirudo/data-keys.pem"   # the data keys its documents are signed with
+# credentials = "/etc/shirudo/registry-credentials"   # user:password, root only
+# interval = "1h"

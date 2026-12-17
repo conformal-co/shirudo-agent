@@ -1,0 +1,1 @@
+kernel-core (none):5.14.0-570.12.1.el9_6 x86_64 kernel-5.14.0-570.12.1.el9_6.src.rpm

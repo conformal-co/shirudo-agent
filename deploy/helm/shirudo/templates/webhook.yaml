@@ -1,0 +1,255 @@
+{{- if .Values.webhook.enabled }}
+{{- $name := include "shirudo.webhookName" . }}
+{{- $selfSigned := not .Values.webhook.certManager.enabled }}
+{{- $hostPath := eq .Values.webhook.volume "hostPath" }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+---
+{{- if or $selfSigned $hostPath }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+rules:
+  {{- if $hostPath }}
+  # The Pod Security level a namespace enforces, read when a pod of it
+  # is admitted: a hostPath volume is added only under "privileged".
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get]
+  {{- end }}
+  {{- if $selfSigned }}
+  # The registration's caBundle, which the webhook keeps at its CA.
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [mutatingwebhookconfigurations]
+    resourceNames: [{{ $name }}]
+    verbs: [get, patch]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ $name }}}
+subjects:
+  - {kind: ServiceAccount, name: {{ $name }}, namespace: {{ .Release.Namespace }}}
+{{- end }}
+{{- if not .Values.webhook.certManager.enabled }}
+---
+# The self-signed bootstrap keeps its certificate in <name>-tls.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ $name }}-tls]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $name }}}
+subjects:
+  - {kind: ServiceAccount, name: {{ $name }}, namespace: {{ .Release.Namespace }}}
+{{- else }}
+---
+{{- if not .Values.webhook.certManager.issuerRef }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $name }}-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+spec:
+  secretName: {{ $name }}-tls
+  dnsNames:
+    - {{ $name }}.{{ .Release.Namespace }}.svc
+    - {{ $name }}.{{ .Release.Namespace }}.svc.cluster.local
+  issuerRef:
+    {{- if .Values.webhook.certManager.issuerRef }}
+    {{- toYaml .Values.webhook.certManager.issuerRef | nindent 4 }}
+    {{- else }}
+    name: {{ $name }}-selfsigned
+    kind: Issuer
+    {{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "shirudo.selector" . | nindent 4 }}
+    app.kubernetes.io/component: webhook
+  ports:
+    - {name: https, port: 443, targetPort: 8443}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+    app.kubernetes.io/component: webhook
+spec:
+  replicas: {{ .Values.webhook.replicas }}
+  selector:
+    matchLabels: {{- include "shirudo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: webhook
+  template:
+    metadata:
+      labels: {{- include "shirudo.selector" . | nindent 8 }}
+        app.kubernetes.io/component: webhook
+      annotations:
+        checksum/config: {{ include "shirudo.webhookConfig" . | sha256sum }}
+        shirudo.dev/inject: "false"
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: {{ or $selfSigned $hostPath }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Runs under the restricted Pod Security Standard, as the image's
+      # user, or as the one OpenShift's restricted SCCs assign, which
+      # refuse a UID named here.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {app.kubernetes.io/component: webhook, app.kubernetes.io/instance: {{ .Release.Name }}}
+      containers:
+        - name: webhook
+          image: {{ include "shirudo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/usr/bin/shirudo-webhook]
+          args:
+            - -config=/etc/shirudo/webhook.json
+            - -service={{ $name }}
+            - -webhook-config={{ $name }}
+            {{- if .Values.webhook.certManager.enabled }}
+            - -tls-cert=/tls/tls.crt
+            - -tls-key=/tls/tls.key
+            {{- else }}
+            - -self-signed
+            {{- end }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          ports:
+            - {name: https, containerPort: 8443}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8443, scheme: HTTPS}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8443, scheme: HTTPS}
+            initialDelaySeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {{- toYaml .Values.webhook.resources | nindent 12 }}
+          volumeMounts:
+            - {name: policy, mountPath: /etc/shirudo, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.webhook.certManager.enabled }}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: policy
+          configMap: {name: {{ include "shirudo.fullname" . }}-policy}
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        {{- if .Values.webhook.certManager.enabled }}
+        - name: tls
+          secret: {secretName: {{ $name }}-tls}
+        {{- end }}
+{{- if and .Values.webhook.podDisruptionBudget (gt (int .Values.webhook.replicas) 1) }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- include "shirudo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: webhook
+{{- end }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: {{ $name }}
+  labels: {{- include "shirudo.labels" . | nindent 4 }}
+  {{- if .Values.webhook.certManager.enabled }}
+  annotations:
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/{{ $name }}
+  {{- end }}
+webhooks:
+  - name: pods.runtime.shirudo.dev
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    # Never block a pod: when the webhook is down, pods start unpatched.
+    failurePolicy: Ignore
+    reinvocationPolicy: IfNeeded
+    timeoutSeconds: {{ .Values.webhook.timeoutSeconds }}
+    clientConfig:
+      {{- if not .Values.webhook.certManager.enabled }}
+      {{- /* Keep the CA the webhook patched in, across upgrades. */}}
+      {{- with lookup "admissionregistration.k8s.io/v1" "MutatingWebhookConfiguration" "" $name }}
+      {{- with (index .webhooks 0).clientConfig.caBundle }}
+      caBundle: {{ . }}
+      {{- end }}
+      {{- end }}
+      {{- end }}
+      service:
+        name: {{ $name }}
+        namespace: {{ .Release.Namespace }}
+        path: /mutate
+    rules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+        scope: Namespaced
+    {{- $sel := deepCopy .Values.webhook.namespaceSelector }}
+    {{- $own := dict "key" "kubernetes.io/metadata.name" "operator" "NotIn" "values" (list .Release.Namespace) }}
+    {{- $_ := set $sel "matchExpressions" (append ($sel.matchExpressions | default list) $own) }}
+    namespaceSelector: {{- toYaml $sel | nindent 6 }}
+    objectSelector: {{- toYaml .Values.webhook.objectSelector | nindent 6 }}
+{{- end }}

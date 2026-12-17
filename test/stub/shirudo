@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Authors of shirudo
+#
+# A stand-in for the shirudo command, for test/stub-e2e.sh: it loads
+# nothing. It answers the upstream commands shirudo-agent runs, as
+# upstream answers them, and keeps the "installed" packages in
+# $SHIRUDO_STUB_DIR/installed.json:
+#
+#   bpm list --json            {"schema": 1, "packages": [{name, version, source}]}
+#   bpm install oci://R/NS/PKG:TAG
+#                              installs PKG at TAG from source "direct";
+#                              a name already installed is left as it is,
+#                              exit 0 (bpm installs a name once); exit 1
+#                              where install-fail-PKG is there, and, as
+#                              the registry would, where BPM_OCI_SCHEME
+#                              is not http for a loopback R and not
+#                              https (or unset) for any other
+#   bpm uninstall PKG          removes it; exit 1 for a name not installed
+#   upatch list --json         nothing loaded
+#   upatch map NAME --json     {"audited": N} from audited-NAME, exit 1
+#                              where counters-fail is there
+#   upatch reconcile           nothing
+#   status                     one line
+#
+# Every call is appended to calls.log.
+import json, os, re, sys
+
+d = os.environ.get("SHIRUDO_STUB_DIR") or os.path.dirname(os.path.abspath(__file__))
+args = sys.argv[1:]
+with open(os.path.join(d, "calls.log"), "a") as f:
+    f.write(" ".join(args) + "\n")
+path = os.path.join(d, "installed.json")
+try:
+    installed = json.load(open(path))
+except FileNotFoundError:
+    installed = []
+
+
+def save():
+    json.dump(installed, open(path, "w"))
+
+
+if args[:3] == ["bpm", "list", "--json"]:
+    json.dump({"schema": 1, "packages": installed}, sys.stdout)
+elif args[:2] == ["bpm", "install"] and len(args) == 3:
+    # oci://host[:port]/repo/path:tag, no digest: upstream refuses '@'.
+    m = re.fullmatch(r"oci://[^/@]+/(?:[^@:]+/)?([a-z0-9._-]+):([A-Za-z0-9][A-Za-z0-9._+-]*)", args[2])
+    if not m:
+        sys.exit("bpm install: %r is not a package reference" % args[2])
+    name, tag = m.groups()
+    host = args[2][len("oci://"):].split("/", 1)[0]
+    loopback = re.fullmatch(r"(127\.[0-9.]+|localhost|\[::1\])(:[0-9]+)?", host) is not None
+    scheme = os.environ.get("BPM_OCI_SCHEME") or "https"
+    if scheme != ("http" if loopback else "https"):
+        sys.exit("bpm install: %s: %s to a registry that does not speak it" % (args[2], scheme))
+    if os.path.exists(os.path.join(d, "install-fail-" + name)):
+        sys.exit("bpm install: %s: the stub was told to fail" % name)
+    if not any(i["name"] == name for i in installed):
+        installed.append({"name": name, "version": tag, "source": "direct"})
+        save()
+elif args[:2] == ["bpm", "uninstall"] and len(args) == 3:
+    if not any(i["name"] == args[2] for i in installed):
+        sys.exit("bpm uninstall: %s is not installed" % args[2])
+    installed = [i for i in installed if i["name"] != args[2]]
+    save()
+elif args[:2] == ["upatch", "reconcile"]:
+    pass
+elif args[:3] == ["upatch", "list", "--json"]:
+    json.dump({"schema": 1, "upatches": []}, sys.stdout)
+elif args[:2] == ["upatch", "map"] and len(args) == 4 and args[3] == "--json":
+    if os.path.exists(os.path.join(d, "counters-fail")):
+        sys.exit("shirudo upatch map: the stub was told to fail")
+    try:
+        n = int(open(os.path.join(d, "audited-" + args[2])).read())
+    except FileNotFoundError:
+        n = 0
+    json.dump({"maps": [{"name": "stats", "entries": [{"value": {"audited": n, "refused": 0}}]}]}, sys.stdout)
+elif args[:1] == ["status"]:
+    print("shirudo stub: %d packages" % len(installed))
+else:
+    sys.exit("shirudo stub: no command %r" % " ".join(args))

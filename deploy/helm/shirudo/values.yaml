@@ -1,0 +1,196 @@
+# Image holding shirudo-nri, shirudo-webhook and shirudo-csi (deploy/Dockerfile).
+image:
+  repository: ghcr.io/shirudo-dev/shirudo-deploy
+  tag: ""            # default: the chart's appVersion
+  digest: ""         # sha256:...; pins the image, the tag is then not used
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# The release namespace runs privileged node components (NRI plugin, CSI
+# driver, node installer): create it labelled for Pod Security first:
+#   kubectl create ns shirudo-system
+#   kubectl label ns shirudo-system pod-security.kubernetes.io/enforce=privileged
+# (Gatekeeper: also admission.gatekeeper.sh/ignore=true, honoured when
+# Gatekeeper runs with --exempt-namespace=shirudo-system.)
+
+# Which containers get the runtime patches. Shared by the NRI plugin and
+# the webhook. Pods opt in/out with the annotation shirudo.dev/inject:
+# "true"|"false", pick languages with shirudo.dev/languages: "python,node",
+# and exclude containers with shirudo.dev/exclude-containers: "a,b".
+# A namespace opts out by its name in excludeNamespaces: the NRI plugin
+# sees a pod's labels and annotations, not its namespace's. A mode,
+# language or key that is not known here stops the component, which then
+# injects nothing.
+policy:
+  # all: every eligible container gets every loaded language
+  # detect: only languages the image/command/env looks like
+  # opt-in: only pods annotated shirudo.dev/inject: "true"
+  mode: all
+  languages: []      # empty: every loaded language
+  # The release namespace is excluded as well.
+  excludeNamespaces:
+    - kube-system
+    - kube-public
+    - kube-node-lease
+    - cert-manager
+    - "openshift-*"
+  includeNamespaces: []
+  skipPrivileged: true
+  skipHostNetwork: true
+  # Image references, as globs whose "*" does not match a "/".
+  excludeImages: []
+
+# NRI plugin: preferred. Needs NRI in the container runtime: on by default
+# in containerd >= 2.0 and CRI-O >= 1.30; containerd 1.7 needs
+#   [plugins."io.containerd.nri.v1.nri"] disable = false
+# Adds the mount and env at container creation; the pod spec is unchanged,
+# so Pod Security, SCCs and policy engines on app pods are not involved.
+nri:
+  enabled: true
+  socketPath: /var/run/nri/nri.sock
+  pluginIndex: "10"
+  verbose: false
+  resources:
+    requests: {cpu: 5m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+
+# Mutating admission webhook: for clusters without NRI. failurePolicy is
+# Ignore: when it is down, pods start unpatched, never blocked. It sees
+# neither the image's environment nor the node's files, so it sets
+# PHP_INI_SCAN_DIR everywhere, PYTHONPATH only where the pod spec sets
+# it, NODE_OPTIONS only where the pod spec sets it and the volume is
+# init, and nothing for Java.
+webhook:
+  enabled: false
+  replicas: 2
+  # The webhook's own mode, in place of policy.mode: opt-in (pods
+  # annotated shirudo.dev/inject: "true"), as a PHP_INI_SCAN_DIR it adds
+  # replaces one the image sets. all or detect where no image sets it.
+  mode: opt-in
+  # How /run/shirudo-runtime reaches a pod:
+  #   csi       through the CSI driver below (csi.enabled)
+  #   init      an init container copies initImage into an emptyDir
+  #   auto      csi when csi.enabled, else init when initImage is set
+  #   hostPath  the node's directory. Pod Security refuses it from
+  #             baseline up (the webhook then leaves the pod alone), and
+  #             so do OpenShift's restricted SCCs and the usual Kyverno
+  #             and Gatekeeper policies, which the webhook does not see:
+  #             the pod is then refused. Never chosen by auto, and
+  #             refused with openshift.enabled.
+  volume: auto
+  # For volume=hostPath: the level of namespaces without a
+  # pod-security.kubernetes.io/enforce label.
+  defaultPodSecurityLevel: privileged
+  # For volume=init: an image whose /shirudo-runtime holds a node's
+  # /run/shirudo-runtime (deploy/runtime-image) and the languages it has.
+  initImage: ""
+  initLanguages: []
+  # The release namespace is left out as well.
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: NotIn
+        values: [kube-system, kube-public, kube-node-lease]
+      - key: shirudo.dev/inject
+        operator: NotIn
+        values: ["false"]
+  objectSelector: {}
+  timeoutSeconds: 2
+  # TLS: cert-manager (issuerRef: an Issuer/ClusterIssuer; empty makes a
+  # self-signed Issuer) or, with certManager.enabled=false, a self-signed
+  # certificate, valid ten years, that the webhook makes on first start,
+  # stores in the Secret <release>-webhook-tls and keeps in the
+  # registration's caBundle. The Secret is not part of the release:
+  # delete it after an uninstall, and to renew the certificate.
+  certManager:
+    enabled: false
+    issuerRef: {}
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {cpu: 500m, memory: 128Mi}
+  podDisruptionBudget: true
+
+# CSI inline ephemeral volume driver serving /run/shirudo-runtime read-only:
+# what the webhook mounts, allowed under Pod Security restricted and
+# OpenShift's restricted SCCs. A pod with the volume waits for the driver
+# on its node: uninstall in the order webhook, restart of the workloads,
+# driver.
+csi:
+  enabled: false
+  driverName: runtime.shirudo.dev
+  kubeletDir: /var/lib/kubelet
+  registrar:
+    image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.15.0
+
+# Install and run shirudo itself from a DaemonSet (privileged, hostPID),
+# for clusters whose nodes are not managed by configuration management.
+# Prefer the node package (deb/rpm) where you can: it survives without
+# the cluster and boots before kubelet.
+node:
+  install:
+    enabled: false
+    # An image with the shirudo tarball (packaging/tar) at /shirudo.tar.gz
+    # and sh, tar, sha256sum and nsenter (busybox has them). The chart's
+    # files/node-install.sh runs in it as an init container.
+    image: ""
+    # SHA-256 of that tarball, 64 hex digits: what may run as root on
+    # every node. Another tarball is not installed.
+    sha256: ""
+    # Certificate (DER, base64) to trust for upatches: shirudo bpm key add.
+    certificate: ""
+    # Keeps the pod running after the install, without privilege, when
+    # the agent is off.
+    pauseImage: registry.k8s.io/pause:3.10
+
+# shirudo-agent: inventories the node and its containers (through /proc,
+# in the host's PID namespace), matches them against the registry's
+# signed documents, applies the policy and converges shirudo with
+# `shirudo bpm install` and `uninstall`. Runs in the node DaemonSet (after
+# the installer when that is on), with the policy rendered to
+# /etc/shirudo/policy.toml, the registry's data keys to
+# /etc/shirudo/data-keys.pem, and its state in the host's
+# /var/lib/shirudo-agent, which outlives the pod.
+agent:
+  enabled: false
+  # The shirudo-agent image; required with enabled.
+  image: ""
+  pullPolicy: IfNotPresent
+  # shirudo-agent's own command line (shirudo-agent run -h).
+  args: [run, --policy, /etc/shirudo/policy.toml]
+  # The policy file, TOML; see shirudo-agent's documentation. Required
+  # with enabled.
+  policy: ""
+  # The public keys the registry's documents are signed with, PEM
+  # (the policy's [registry] keys). Required with enabled.
+  dataKeys: ""
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+# Scheduling of the node DaemonSets (NRI, CSI, installer).
+tolerations:
+  - operator: Exists
+nodeSelector:
+  kubernetes.io/os: linux
+priorityClassName: system-node-critical
+
+# OpenShift: one SecurityContextConstraints per node DaemonSet, each with
+# what that DaemonSet needs and no more, and the CSI driver's
+# ephemeral-volume profile label.
+openshift:
+  enabled: false
+
+# Policy engines: an exception for the privileged DaemonSets.
+kyverno:
+  policyException: false
+  # Kyverno policies/rules to except; the defaults are the Pod Security
+  # policies of kyverno/policies.
+  policies:
+    - name: disallow-privileged-containers
+    - name: disallow-host-path
+    - name: disallow-host-namespaces
+    - name: disallow-capabilities
+    - name: restrict-volume-types
+    - name: disallow-host-ports
+    - name: podsecurity-subrule-baseline
+    - name: podsecurity-subrule-restricted

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: shirudo
+description: >
+  Gives Kubernetes workloads the runtime patches the node's shirudo has
+  loaded: an NRI plugin (containerd >= 1.7 with NRI, CRI-O >= 1.26),
+  or a mutating admission webhook with a hostPath, CSI or init-container
+  volume, and optionally a DaemonSet that installs shirudo on the nodes.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/shirudo-dev/shirudo
+sources:
+  - https://github.com/shirudo-dev/shirudo/tree/main/deploy

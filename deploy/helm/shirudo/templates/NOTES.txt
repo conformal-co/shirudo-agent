@@ -1,0 +1,26 @@
+shirudo {{ .Chart.AppVersion }} installed in {{ .Release.Namespace }}.
+{{ if .Values.nri.enabled }}
+NRI plugin: one pod per node. It needs NRI in the container runtime
+(containerd >= 2.0 or CRI-O >= 1.30: on by default). Check:
+  kubectl -n {{ .Release.Namespace }} logs ds/{{ include "shirudo.fullname" . }}-nri | head
+A container it changed carries the annotation shirudo.dev/injected (containerd/CRI-O):
+  crictl inspect <id> | grep shirudo.dev/injected
+{{- end }}
+{{ if .Values.webhook.enabled }}
+Webhook: volume mode {{ .Values.webhook.volume }}. It sets PHP_INI_SCAN_DIR, and
+PYTHONPATH where the pod spec sets one; Node.js and Java need the NRI
+plugin. A pod it changed carries the annotation shirudo.dev/injected:
+  kubectl get pod <pod> -o jsonpath='{.metadata.annotations.shirudo\.dev/injected}'
+{{- if not .Values.webhook.certManager.enabled }}
+Its certificate is in the Secret {{ include "shirudo.webhookName" . }}-tls, which an
+uninstall leaves: delete it then.
+{{- end }}
+{{- if or .Values.csi.enabled .Values.webhook.initImage }}
+Pods it changed depend on the CSI driver or the bundle image. To
+uninstall: turn the webhook off, restart the workloads, then uninstall.
+{{- end }}
+{{- end }}
+Pods created before the install are not patched until they restart:
+  kubectl rollout restart deploy -n <namespace>
+The release namespace must allow privileged pods:
+  kubectl label ns {{ .Release.Namespace }} pod-security.kubernetes.io/enforce=privileged

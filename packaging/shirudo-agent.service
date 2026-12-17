@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Authors of shirudo
+#
+# shirudo-agent inventories this host, matches it against the signed
+# shield indexes and vulnerability records of the registry, and installs,
+# promotes and uninstalls what /etc/shirudo/policy.toml allows with
+# shirudo's own `bpm install` and `bpm uninstall`; again when the registry
+# has new documents, on new executables, when containers start or stop,
+# and on a timer. Without the policy file it uses the defaults
+# (policy.toml.example). Like shirudo.service it
+# is skipped while /etc/shirudo/keys holds no certificate: nothing could
+# be loaded. It starts after the container engines have started their
+# containers, since what runs in them is part of what it decides on.
+
+[Unit]
+Description=shirudo-agent: decide which shields this host needs and load them
+Wants=network-online.target
+After=network-online.target shirudo.service
+After=docker.service containerd.service crio.service podman.service podman-restart.service
+
+[Service]
+# A proxy for the registry (root only: it may hold credentials, which is
+# why it is not an Environment= line here).
+EnvironmentFile=-/etc/shirudo/proxy.env
+ExecCondition=/bin/sh -c 'for f in /etc/shirudo/keys/*.der; do [ -f "$$f" ] && exit 0; done; exit 1'
+ExecStart=/usr/bin/shirudo-agent run --shirudo /usr/bin/shirudo
+# `systemctl reload shirudo-agent`: the registry asked now and a pass, by
+# SIGHUP to the agent alone. `systemctl kill -s HUP` would signal every
+# process of the unit, a `shirudo bpm install` the agent runs too, which
+# dies of it halfway (the upatch loaded, the package not recorded).
+ExecReload=/bin/kill -HUP $MAINPID
+# A stop (and the restart of a package upgrade) sends SIGTERM to the agent
+# alone: it ends its pass after the change it is making, a bpm install or
+# uninstall that would otherwise be killed halfway. What is still running
+# after TimeoutStopSec= is killed.
+KillMode=mixed
+TimeoutStopSec=5min
+Restart=on-failure
+RestartSec=30
+SyslogIdentifier=shirudo-agent
+LimitMEMLOCK=infinity
+StateDirectory=shirudo-agent
+StateDirectoryMode=0700
+UMask=0077
+
+# The agent runs `shirudo` (bpm install and uninstall, upatch load and
+# unload), which inherits everything set here: a directive is only here
+# when shirudo, as the agent's child, works under it. Checked by running
+# the agent with these properties (systemd-run) and a real `bpm install`
+# and upatch load on a test guest, each directive alone and all together.
+#
+# Kept: NoNewPrivileges= (root needs no set-user-ID program, and shirudo
+# has no SELinux or AppArmor domain to enter), LockPersonality=,
+# RestrictRealtime=, SystemCallArchitectures=native (shirudo is built for
+# the native ABI), RestrictAddressFamilies= (the registry over IPv4 or
+# IPv6, the container engines' sockets, netlink; shirudo opens no other
+# family) and UMask=0077 for the agent's own files (shirudo sets the modes
+# of what it writes for other processes, the runtime patches under /run).
+#
+# Left out:
+#   RestrictSUIDSGID=  its filter cannot look into openat2's arguments, so
+#                      it answers every openat2 with ENOSYS; shirudo opens
+#                      its packages with openat2 (RESOLVE_*) and does not
+#                      fall back, so no `bpm install` worked. For a root
+#                      service that only execs root's programs it guards
+#                      nothing.
+#   ProtectSystem=, ProtectHome=, PrivateTmp=, ReadWritePaths= and the like:
+#                      shirudo mounts tmpfs under /run (runtime patches)
+#                      that every process must see, so the agent stays in
+#                      the host's mount namespace.
+#   RestrictNamespaces=, CapabilityBoundingSet=: the inventory worker makes
+#                      network, IPC and UTS namespaces of its own and reads
+#                      other processes' roots; shirudo loads BPF.
+#   SystemCallFilter=: shirudo needs bpf, perf_event_open, mount and the
+#                      like; a list that allows them narrows nothing.
+#
+# MemoryMax= bounds the agent and the shirudo it runs together: a pass
+# needs a few hundred MiB at most (the inventory worker bounds its own
+# memory with RLIMIT_DATA); a leak is killed here, not by the kernel's
+# OOM killer somewhere else on the host. Restart= brings it back.
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+MemoryMax=1536M
+
+[Install]
+WantedBy=multi-user.target
