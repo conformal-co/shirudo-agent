@@ -453,7 +453,7 @@ func TestRunAgainstRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	step("the entry point without exec-guard")
-	if names(sh.installed) != "" || !strings.Contains(logs.String(), "no longer lists it") {
+	if names(sh.installed) != "" || !strings.Contains(logs.String(), "exec-guard 2.0.1 (no longer offered): ok") {
 		t.Errorf("dropped from the entry point: installed %q\n%s", names(sh.installed), logs)
 	}
 }

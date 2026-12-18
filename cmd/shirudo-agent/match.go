@@ -20,7 +20,7 @@ import (
 )
 
 func init() {
-	commands["match"] = command{cmdMatch, "which packages an inventoried host needs, and which builds it can use"}
+	commands["match"] = command{cmdMatch, "show which packages an SBOM needs, in detail"}
 }
 
 // loadMatch reads an SBOM and the registry's view and matches them.

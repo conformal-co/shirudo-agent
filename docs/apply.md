@@ -29,7 +29,10 @@ Per package the plan names one build, by its tag, and the mode:
 ```
 
 It is kept in `/var/lib/shirudo-agent/desired.json` for reading;
-nothing else reads it. Its changes are `install`, `replace` (another
+nothing else reads it. `shirudo-agent plan` prints a summary, one line a
+package: what needs approval (with the command to run), what is loaded,
+what changes now, what is not loaded; `--verbose` adds the reasons, the
+places and the builds' tags, `--json` prints the whole plan. Its changes are `install`, `replace` (another
 build, another version, audit to enforce, a withdrawn build) and
 `unload`.
 
@@ -58,7 +61,9 @@ older major, the build installed stays as it is.
 build the counterpart of the enforce build that binds to the same
 (registry.md). Under `[auto] … = "audit"` the audit build is installed.
 A package without an audit build is not installed under audit: the plan
-waits for `shirudo-agent approve --enforce <package>`. The promotion is
+waits for `shirudo-agent approve --enforce <package>`. A support package
+(kind `support`, inventory-live) refuses nothing; the `hardening` key
+decides it, and the plan says it refuses nothing. The promotion is
 as before: the audit counters (`upatch map --json`, the fields
 `audited`) read at every pass over `promote_after` of observed time
 without a hit, and then the enforce build replaces the audit build. The
@@ -123,8 +128,8 @@ such. The operator's step:
    `approve`), then `systemctl restart shirudo-agent`.
 
 After a reset the packages installed before are left as installed, as
-if somebody else had installed them (the plan lists them under "Left as
-installed"); uninstall one with `shirudo bpm uninstall <package>` to
+if somebody else had installed them (the plan lists them as "Installed
+by someone else, left alone"); uninstall one with `shirudo bpm uninstall <package>` to
 have the agent manage it again. `approve` and `deny` refuse to write
 over a state that was set aside, until it is reset.
 
@@ -134,8 +139,8 @@ says otherwise: the index of the installed version without its build
 (withdrawn), a newer index the policy takes, or the entry point that no
 longer lists the package. An index that is not in the view, expired or
 cannot be read, and a version older than the one installed, change
-nothing; the plan lists the package under "Not known, so left as it is"
-with the reason. A loader stays while a package that stays may require
+nothing; the plan marks the package "kept, may still be needed", and
+`--verbose` gives the reason. A loader stays while a package that stays may require
 it.
 
 ## The changes

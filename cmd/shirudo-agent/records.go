@@ -20,7 +20,7 @@ import (
 )
 
 func init() {
-	commands["records"] = command{cmdRecords, "build the vulnerability records from the public feeds (build), push them signed to a registry (push), check the entries written in record format (check)"}
+	commands["records"] = command{cmdRecords, "build, push or check the vulnerability records (publishers)"}
 }
 
 func recordsUsage() int {
@@ -28,33 +28,11 @@ func recordsUsage() int {
        shirudo-agent records push --registry oci://HOST/NS --signer CMD --key FILE [--expires 30d] DIR
        shirudo-agent records check [--spec FILE] --cases FILE
 
-build reads the CVE list (records/cves.json) and writes one OSV record
-per CVE to DIR, from OSV.dev (the CVE's own record, Ubuntu's, Debian's,
-the language advisories, AlmaLinux's and Rocky Linux's advisories),
-Ubuntu's OpenVEX and Debian's security tracker (what is not affected),
-Red Hat's CSAF VEX and the entries written by hand in the list. It is the
-only command that reads the public feeds, and it is run where the
-records are published, not on the hosts. A source the list names that
-fails, is not there or has nothing about the CVE fails the build, and
-so does a record that has lost a package the record already in DIR has,
-unless --allow-shrink says that is right.
+build   write one OSV record per CVE of the list from the public feeds
+push    push the records of DIR, signed with the data key
+check   check the hand-written entries against their cases
 
-push puts each record of DIR into the registry as <NS>/records:<id>, an
-OSV document (artifactType application/vnd.osv+json) that expires after
---expires, signed by the data key: --signer is a command that reads the
-bytes to sign on its standard input and writes the raw ML-DSA-87
-signature (as SHIRUDO_SIGNER does for packages), --key the data key's public key (PEM), which every signature is
-checked against before it is pushed. Credentials, where the registry
-asks: SHIRUDO_REGISTRY_USERNAME, SHIRUDO_REGISTRY_PASSWORD.
-
-check reads no feed: it checks each entry the list writes in record
-format against --cases, releases its sources call affected and releases
-they call fixed or never affected, per CVE and purl:
-{"CVE-...": {"pkg:...": {"affected": [...], "not_affected": [...]}}}.
-An entry whose every published release is affected names the release
-list instead of not_affected: "every_release_affected": "https://...".
-An entry without cases, a release on the wrong side, an entry without
-source URLs and cases of no entry fail it.`)
+Where the records are published, not on hosts. See docs/records.md.`)
 	return 2
 }
 

@@ -21,8 +21,8 @@ import (
 )
 
 func init() {
-	commands["image-files"] = command{cmdImageFiles, "hash, in an image's root, the files builds bind to by content (image build)"}
-	commands["bundle"] = command{cmdBundle, "the runtime bundle for an image without a host agent (not available)"}
+	commands["image-files"] = command{cmdImageFiles, "hash the files builds bind to, in an image's root"}
+	commands["bundle"] = command{cmdBundle, "runtime bundle for images without an agent (not available)"}
 }
 
 func cmdImageFiles(args []string) int {

@@ -18,7 +18,7 @@ func TestDenyThenApprove(t *testing.T) {
 	if code := cmdApprove([]string{"--state", o.state, "--view", o.view, "--enforce", "exec-guard"}); code != 0 {
 		t.Fatal("approve --enforce")
 	}
-	if out, err := pass(t, o, sh); err != nil || !strings.Contains(out, "replace exec-guard 2.0.1-kprobe-audit -> 2.0.1-kprobe") {
+	if out, err := pass(t, o, sh); err != nil || !strings.Contains(out, "\n  replace exec-guard 2.0.1 (audit -> enforce): ok\n") {
 		t.Fatalf("enforce: %v\n%s", err, out)
 	}
 	if code := cmdDeny([]string{"--state", o.state, "--view", o.view, "exec-guard"}); code != 0 {

@@ -731,3 +731,36 @@ func TestLoaderNotDowngraded(t *testing.T) {
 		t.Errorf("the loader: %+v, actions %+v", d, p.Actions)
 	}
 }
+
+// A support package (inventory-live) refuses nothing: it is shown as
+// support, and waiting for approval it says so. The hardening key
+// decides it as before.
+func TestSupportPackage(t *testing.T) {
+	live := match.Result{Package: "inventory-live", Version: "1.0.0", Category: CatSupport, Scope: "host", Target: linux,
+		Component: "linux", Where: "host (kernel 7.0.0-44-generic)",
+		Build: &match.BuildRef{Name: "ubuntu-24.04", Tag: "1.0.0-ubuntu-24.04", Digest: digestOf("1.0.0-ubuntu-24.04")}}
+	cat := &match.Catalog{Packages: []match.Package{{Name: "inventory-live", Kind: match.KindSupport, Versions: []match.Version{{
+		Version: "1.0.0", Builds: []match.Build{{Name: "ubuntu-24.04", Tag: "1.0.0-ubuntu-24.04", Digest: digestOf("1.0.0-ubuntu-24.04"),
+			Mode: match.Enforce}}}}}}}
+	plan := func(mode policy.Mode) *Plan {
+		pol := policy.Default()
+		pol.Hardening = mode
+		return Make(&Input{Report: match.NewReport(read(), []match.Result{live}, nil), Catalog: cat, Policy: pol,
+			State: &State{Packages: map[string]*PackageState{}}, Now: time.Now()})
+	}
+	p := plan(policy.Audit)
+	if len(p.Pending) != 1 || find(p, "inventory-live") != nil {
+		t.Fatalf("hardening = audit: pending %+v, desired %+v", p.Pending, p.Desired.Packages)
+	}
+	i := p.Pending[0]
+	if i.Category != CatSupport || i.Short != "refuses nothing" || i.Run != "shirudo-agent approve --enforce inventory-live" ||
+		!strings.Contains(i.Reason, "refuses nothing") || strings.Contains(i.Reason, "what enforce would refuse") {
+		t.Errorf("pending: %+v", i)
+	}
+	if d := find(plan(policy.On), "inventory-live"); d == nil || d.Mode != match.Enforce {
+		t.Errorf("hardening = on: %+v", d)
+	}
+	if p := plan(policy.Off); find(p, "inventory-live") != nil || len(p.Excluded) != 1 || p.Excluded[0].Reason != "policy hardening = off" {
+		t.Errorf("hardening = off: %+v", p.Excluded)
+	}
+}

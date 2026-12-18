@@ -77,8 +77,10 @@ func drop(doc map[string]any, gone func(c map[string]any, p map[string]string) b
 	doc["components"] = kept
 }
 
+// pass is one pass, with the summary --verbose: what the tests ask is why.
 func pass(t *testing.T, o *options, sh *stub) (string, error) {
 	t.Helper()
+	o.verbose = true
 	var b bytes.Buffer
 	err := o.applyOnce(context.Background(), sh, false, &b)
 	return b.String(), err
@@ -146,7 +148,7 @@ func TestInventoryGapUnloadsNothing(t *testing.T) {
 		if err != nil || names(sh.installed) != loaded {
 			t.Fatalf("%s: %v, installed %q\n%s", name, err, names(sh.installed), out)
 		}
-		if strings.Contains(out, "\n  unload ") || !strings.Contains(out, "Not known, so left as it is:") {
+		if strings.Contains(out, "\n  remove ") || !strings.Contains(out, ", kept, may still be needed") {
 			t.Errorf("%s: the plan does not say what it does not know:\n%s", name, out)
 		}
 		// The same builds and the same modes as before: nothing changes
@@ -179,7 +181,7 @@ func TestInventoryGapUnloadsNothing(t *testing.T) {
 		}
 	})
 	out, err := pass(t, o, sh)
-	if err != nil || names(sh.installed) != "exec-guard" || !strings.Contains(out, "unload  cve-2024-14040") ||
+	if err != nil || names(sh.installed) != "exec-guard" || !strings.Contains(out, "\n  remove cve-2024-14040 1.1.0 (fixed): ok\n") ||
 		!strings.Contains(out, "fixed 6.8.0-151.151") {
 		t.Errorf("fixed, and not unloaded: %v, installed %q\n%s", err, names(sh.installed), out)
 	}
@@ -232,7 +234,7 @@ func TestContainerGap(t *testing.T) {
 		}
 	})
 	out, err = pass(t, o, sh)
-	if err != nil || strings.Contains(out, "\n  unload ") || !strings.Contains(out, "time budget exhausted") {
+	if err != nil || strings.Contains(out, "\n  remove ") || !strings.Contains(out, "time budget exhausted") {
 		t.Fatalf("a container that was cut short: %v\n%s", err, out)
 	}
 	st, _ := apply.LoadState(o.state)
@@ -272,7 +274,7 @@ func TestRecordsNotKnown(t *testing.T) {
 	}
 	writeView(t, o, e2eCatalog(t), fewer)
 	out, err := pass(t, o, sh)
-	if err != nil || names(sh.installed) != loaded || !strings.Contains(out, "Not known, so left as it is:") {
+	if err != nil || names(sh.installed) != loaded || !strings.Contains(out, ", kept, may still be needed") {
 		t.Fatalf("a record that lost its entry: %v, installed %q\n%s", err, names(sh.installed), out)
 	}
 	// No records at all.
@@ -304,7 +306,7 @@ func TestExpired(t *testing.T) {
 	calls := len(sh.calls)
 	out, err := pass(t, o, sh)
 	if err == nil || !strings.Contains(err.Error(), "expired") || len(sh.calls) != calls ||
-		!strings.Contains(out, "Nothing is decided and nothing is changed") || names(sh.installed) != loaded {
+		!strings.Contains(out, "The registry data has expired. Retry: sudo systemctl restart shirudo-agent\n") || names(sh.installed) != loaded {
 		t.Fatalf("an expired entry point: %v, shirudo asked %v\n%s", err, sh.calls[calls:], out)
 	}
 	o.now = func() time.Time { return day }
@@ -332,7 +334,7 @@ func TestCountersNotRead(t *testing.T) {
 	at(8)
 	sh.countersErr = errors.New("shirudo upatch map exec-guard: exit status 1")
 	out, err := pass(t, o, sh)
-	if err != nil || mode() != "audit" || !strings.Contains(out, "could not be read") || strings.Contains(out, "Promoted to enforce") {
+	if err != nil || mode() != "audit" || !strings.Contains(out, "could not be read") || strings.Contains(out, "no audit hits") {
 		t.Fatalf("promoted on counters that could not be read: %v, mode %s\n%s", err, mode(), out)
 	}
 	// A package without an audit counter shows nothing either.
@@ -358,7 +360,7 @@ func TestPartialApply(t *testing.T) {
 	o := fixture(t)
 	sh := &stub{fail: map[string]bool{"exec-guard": true}}
 	out, err := pass(t, o, sh)
-	if err == nil || !strings.Contains(out, "install exec-guard - -> 2.0.1-kprobe-audit (audit): load failed") {
+	if err == nil || !strings.Contains(out, "\n  install exec-guard 2.0.1 (audit): load failed\n") {
 		t.Fatalf("a failed package: %v\n%s", err, out)
 	}
 	st, _ := apply.LoadState(o.state)
@@ -503,7 +505,7 @@ func TestStateNotKnown(t *testing.T) {
 	calls := len(sh.calls)
 	for i := 0; i < 2; i++ {
 		out, err := pass(t, o, sh)
-		if err == nil || !strings.Contains(out, "Nothing is changed, and what is loaded stays") ||
+		if err == nil || !strings.Contains(out, "; nothing changes until it is reset.\nFix: sudo shirudo-agent state reset\n") ||
 			!strings.Contains(out, "shirudo-agent state reset") || len(sh.calls) != calls {
 			t.Fatalf("pass %d on a damaged state: %v, shirudo asked %v\n%s", i, err, sh.calls[calls:], out)
 		}
@@ -529,7 +531,7 @@ func TestStateNotKnown(t *testing.T) {
 	if err := apply.Update(o.state, func(st *apply.State) { st.Get("cve-2024-14040").Denied = true }); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := pass(t, o, sh); err != nil || names(sh.installed) != "exec-guard" || !strings.Contains(out, "Left as installed") {
+	if out, err := pass(t, o, sh); err != nil || names(sh.installed) != "exec-guard" || !strings.Contains(out, "Installed by someone else, left alone: exec-guard\n") {
 		t.Errorf("after the reset: %v, installed %q\n%s", err, names(sh.installed), out)
 	}
 

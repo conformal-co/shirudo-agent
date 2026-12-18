@@ -222,9 +222,9 @@ func (r *Result) flag() string {
 	case r.Needed == Unknown:
 		return "unknown"
 	case r.Build != nil:
-		return "hardening"
+		return r.Category
 	}
-	return "hardening, no build"
+	return r.Category + ", no build"
 }
 
 func (r *Result) order() int {
@@ -233,7 +233,7 @@ func (r *Result) order() int {
 		return 0
 	case "NEEDED, NO BUILD":
 		return 1
-	case "hardening":
+	case CatHardening, CatSupport:
 		return 2
 	case "unknown":
 		return 4

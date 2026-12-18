@@ -16,7 +16,7 @@ import (
 )
 
 // Version is the agent's release.
-var Version = "0.1.0"
+var Version = "0.1.1"
 
 type command struct {
 	run     func(args []string) int
@@ -42,7 +42,7 @@ func usage() {
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		fmt.Fprintf(os.Stderr, "  %-9s %s\n", n, commands[n].summary)
+		fmt.Fprintf(os.Stderr, "  %-11s  %s\n", n, commands[n].summary)
 	}
 }
 

@@ -22,7 +22,7 @@ import (
 )
 
 func init() {
-	commands["run"] = command{cmdRun, "apply on a timer, on a new catalog and on new executables"}
+	commands["run"] = command{cmdRun, "apply again whenever something changes (the service)"}
 }
 
 // floor is the least time between two passes that nobody asked for.
@@ -255,7 +255,7 @@ func cmdRun(args []string) int {
 	signal.Notify(hup, syscall.SIGHUP)
 	for {
 		_, err := r.step(ctx)
-		if err != nil {
+		if err != nil && !said(err) {
 			logger.Printf("%v", err)
 		}
 		if *once {

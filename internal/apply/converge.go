@@ -8,6 +8,9 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
+
+	"github.com/conformal-co/shirudo-agent/internal/match"
 )
 
 // Step is one change Converge made, or tried to.
@@ -21,20 +24,39 @@ type Step struct {
 	RestoreErr error
 }
 
-// Line is the step as one line of the journal.
+// Line is the step as one line of the journal: "install exec-guard
+// 2.0.1 (audit): ok", "replace cve-2024-14040 1.0.0 -> 1.1.0: ok".
 func (s Step) Line() string {
-	from, to := cmp.Or(s.From, "-"), cmp.Or(s.To, "-")
-	line := fmt.Sprintf("%s %s %s -> %s", s.Action.Action, s.Package, from, to)
-	if s.Reason != "" {
-		line += " (" + s.Reason + ")"
+	verb := s.Action.Action
+	if verb == ActUnload {
+		verb = "remove"
+	}
+	from, to := ShortVersion(s.From), ShortVersion(s.To)
+	line := verb + " " + s.Package + " "
+	switch {
+	case s.Action.Action == ActInstall:
+		line += to
+	case s.Action.Action == ActUnload:
+		line += from
+	case from == to:
+		line += to
+	default:
+		line = "upgrade " + s.Package + " " + from + " -> " + to
+	}
+	why := s.Short
+	if why == "" && !strings.HasPrefix(s.Reason, "version ") {
+		why = s.Reason
+	}
+	if why != "" && why != match.Enforce {
+		line += " (" + why + ")"
 	}
 	switch {
 	case s.Err == nil:
 		line += ": ok"
 	case s.Restored:
-		line += fmt.Sprintf(": %v; %s is installed again", s.Err, from)
+		line += fmt.Sprintf(": %v; %s is back", s.Err, from)
 	case s.RestoreErr != nil:
-		line += fmt.Sprintf(": %v; and %s could not be installed again: %v", s.Err, from, s.RestoreErr)
+		line += fmt.Sprintf(": %v; %s could not be put back: %v", s.Err, from, s.RestoreErr)
 	default:
 		line += fmt.Sprintf(": %v", s.Err)
 	}

@@ -93,6 +93,10 @@ type Entry struct {
 type EntryPackage struct {
 	Package string   `json:"package"`
 	Aliases []string `json:"aliases,omitempty"`
+	// DisplayName is the short name people know the package by ("Copy
+	// Fail"), for the agent's summary; one that is not one short line
+	// is not used.
+	DisplayName string `json:"display_name,omitempty"`
 }
 
 // View is what the agent has fetched and verified of a namespace.
@@ -384,8 +388,8 @@ func (s *Source) entry(ctx context.Context, v *View) (bool, error) {
 }
 
 // ParseEntry reads the entry point's document: its generation, when it
-// expires, and the packages. Other keys (what the website shows) are
-// not read.
+// expires, and the packages with their display names. Other keys
+// (what the website shows) are not read.
 func ParseEntry(data []byte) (*Entry, error) {
 	var doc struct {
 		Generation int64          `json:"generation"`
@@ -787,6 +791,9 @@ func (v *View) Catalog(arch string, now time.Time) (c *match.Catalog, frozen str
 	}
 	for _, ep := range v.Entry.Packages {
 		pk := match.Package{Name: ep.Package, Aliases: ep.Aliases}
+		if len(ep.DisplayName) <= 64 && printable.Is(ep.DisplayName) {
+			pk.Title = ep.DisplayName
+		}
 		var newest string
 		for key, idx := range v.Indexes {
 			pkg, ver, _ := strings.Cut(key, ":")
