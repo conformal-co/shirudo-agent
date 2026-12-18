@@ -148,7 +148,7 @@ func planText(t *testing.T, o *options) (*apply.Plan, string) {
 		t.Fatal(err)
 	}
 	var b bytes.Buffer
-	printPlan(p, cat, &b)
+	printPlan(p, cat, &b, o.verbose)
 	return p, b.String()
 }
 
@@ -172,14 +172,27 @@ func TestPlan(t *testing.T) {
 	t.Log("\n" + text)
 	for _, want := range []string{
 		// The kernel CVE: needed, and the build that needs no BPF LSM.
-		"  cve-2024-14040 (example-kernel-bug) 1.1.0-ubuntu-24.04-kprobe (enforce)",
+		"  CVE-2024-14040           example-kernel-bug  install 1.1.0\n",
 		// Hardening goes in in audit: its audit build.
-		"  exec-guard 2.0.1-kprobe-audit (audit)",
-		"  cve-2024-14040-lsm-only [cve]: needed, no build for this setup: BPF LSM not active",
-		"  cve-2026-123158 (sshole) [runtime]: needed, no build for this sshd (build id ",
+		"  exec-guard               hardening           install 2.0.1 audit\n",
+		"  cve-2024-14040-lsm-only                      kernel: needed, no build (needs BPF LSM)\n",
+		"  CVE-2026-123158          sshole              sshd 9.6p1: needed, no build\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the plan lacks %q", want)
+		}
+	}
+	// --verbose says why, and which build.
+	o.verbose = true
+	_, text = planText(t, o)
+	for _, want := range []string{
+		"install 1.1.0-ubuntu-24.04-kprobe: enforce",
+		"install 2.0.1-kprobe-audit: audit",
+		"needed, no build for this setup: BPF LSM not active",
+		"needed, no build for this sshd (build id ",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the verbose plan lacks %q:\n%s", want, text)
 		}
 	}
 	// Ubuntu's backport: not needed, so not planned, not pending.
@@ -196,7 +209,7 @@ func TestPlan(t *testing.T) {
 func TestAliases(t *testing.T) {
 	o := fixture(t)
 	out, code := stdout(t, func() int { return cmdDeny([]string{"--state", o.state, "--view", o.view, "example-kernel-bug"}) })
-	if code != 0 || !strings.HasPrefix(out, "deny cve-2024-14040 (example-kernel-bug):") {
+	if code != 0 || out != "Denied CVE-2024-14040. The agent applies this within a minute.\n" {
 		t.Fatalf("deny by alias: %d %q", code, out)
 	}
 	st, _ := apply.LoadState(o.state)
@@ -204,20 +217,20 @@ func TestAliases(t *testing.T) {
 		t.Fatalf("the denial is not kept under the package's name: %+v", st.Packages)
 	}
 	_, text := planText(t, o)
-	if !strings.Contains(text, "  cve-2024-14040 (example-kernel-bug) [cve]: excluded by policy or denied") {
+	if !strings.Contains(text, "  CVE-2024-14040           example-kernel-bug  denied or excluded by policy\n") {
 		t.Errorf("a package denied by its alias is planned:\n%s", text)
 	}
 	if out, code = stdout(t, func() int { return cmdApprove([]string{"--state", o.state, "--view", o.view, "cve-2024-14040"}) }); code != 0 ||
-		!strings.HasPrefix(out, "approve cve-2024-14040 (example-kernel-bug):") {
+		out != "Approved CVE-2024-14040. The agent applies this within a minute.\n" {
 		t.Fatalf("approve by name: %d %q", code, out)
 	}
-	if _, text = planText(t, o); !strings.Contains(text, "  cve-2024-14040 (example-kernel-bug) 1.1.0-") {
+	if _, text = planText(t, o); !strings.Contains(text, "  CVE-2024-14040           example-kernel-bug  install 1.1.0\n") {
 		t.Errorf("approved again, not planned:\n%s", text)
 	}
 	if err := os.WriteFile(o.policy, []byte("[auto]\nexclude = [\"example-kernel-bug\"]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, text = planText(t, o); !strings.Contains(text, "  cve-2024-14040 (example-kernel-bug) [cve]: excluded by policy or denied") {
+	if _, text = planText(t, o); !strings.Contains(text, "  CVE-2024-14040           example-kernel-bug  denied or excluded by policy\n") {
 		t.Errorf("a package the policy excludes by its alias is planned:\n%s", text)
 	}
 	if _, code = stdout(t, func() int { return cmdApprove([]string{"--state", o.state, "--view", o.view, "no-such"}) }); code == 0 {
@@ -237,7 +250,7 @@ func TestApplyOnce(t *testing.T) {
 	if got := strings.Join(sh.calls, ", "); got != want {
 		t.Errorf("bpm was asked for %q", got)
 	}
-	if !strings.Contains(b.String(), "  install exec-guard - -> 2.0.1-kprobe-audit (audit): ok") {
+	if !strings.Contains(b.String(), "\n  install exec-guard 2.0.1 (audit): ok\n") {
 		t.Errorf("no journal line:\n%s", b.String())
 	}
 	st, _ := apply.LoadState(o.state)

@@ -13,7 +13,7 @@ import (
 )
 
 func init() {
-	commands["inventory"] = command{cmdInventory, "write a CycloneDX SBOM of the host, its processes and containers"}
+	commands["inventory"] = command{cmdInventory, "write an SBOM of the host and its containers"}
 	// Internal: the sandboxed half of inventory.
 	hidden["lang-worker"] = func(args []string) int {
 		if err := collect.WorkerMain(args, os.Stdin, os.Stdout); err != nil {

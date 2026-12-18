@@ -59,6 +59,8 @@ type Package struct {
 	// and with approve and deny: the bug's nickname beside the CVE id.
 	Aliases []string `json:"aliases,omitempty"`
 	Summary string   `json:"summary,omitempty"`
+	// Title is the entry point's display name, "" when it has none.
+	Title string `json:"title,omitempty"`
 	// Kind is the index's dev.shirudo.package.kind: cve, hardening,
 	// runtime-loader or support.
 	Kind string `json:"kind,omitempty"`
@@ -135,7 +137,7 @@ var runtimes = []string{"", "python", "node", "php", "java"}
 // kinds are the package kinds of the index annotation. A package of
 // any other kind is refused (Check): what the agent does not know it
 // does not take for one of these.
-var kinds = []string{"", "cve", "hardening", KindLoader, "support"}
+var kinds = []string{"", "cve", "hardening", KindLoader, KindSupport}
 
 // line is whether a string is one line of text of at most max bytes
 // that is printed as it is.
@@ -231,8 +233,8 @@ func (c *Catalog) Check() error {
 				return err
 			}
 		}
-		if !line(p.Summary, 1024) {
-			return fmt.Errorf("catalog: package %s: the summary is not one line of text", p.Name)
+		if !line(p.Summary, 1024) || !line(p.Title, 64) {
+			return fmt.Errorf("catalog: package %s: the summary or the title is not one line of text", p.Name)
 		}
 		if !slices.Contains(kinds, p.Kind) {
 			return fmt.Errorf("catalog: package %s: kind %q", p.Name, printable.Text(p.Kind))
@@ -505,4 +507,43 @@ func (r *Records) Affected(id string) []predicate.Predicate {
 		r.affected[id] = out
 	}
 	return out
+}
+
+// cveName is a package named after the CVE it refuses.
+var cveName = regexp.MustCompile(`^cve-[0-9]{4}-[0-9]+$`)
+
+// Label is the name people know a package by: the CVE id of a package
+// named after one, "CVE-2026-143945", else the package's name.
+func Label(name string) string {
+	if cveName.MatchString(name) {
+		return strings.ToUpper(name)
+	}
+	return name
+}
+
+// Title is a few words on a package: the entry point's display name,
+// else its first alias, else the start of its summary; "" for a package
+// the catalog does not have.
+func (c *Catalog) Title(name string) string {
+	p := c.Find(name)
+	switch {
+	case p == nil:
+		return ""
+	case p.Title != "":
+		return p.Title
+	case len(p.Aliases) > 0:
+		return p.Aliases[0]
+	}
+	s := p.Summary
+	for _, sep := range []string{" (", ", ", "; ", ": ", " - "} {
+		s, _, _ = strings.Cut(s, sep)
+	}
+	const max = 28
+	if len(s) <= max {
+		return s
+	}
+	if i := strings.LastIndexByte(s[:max+1], ' '); i > 0 {
+		return s[:i]
+	}
+	return strings.ToValidUTF8(s[:max], "")
 }

@@ -111,6 +111,16 @@ func TestHost(t *testing.T) {
 	if k == nil || k.Category != CatHardening || k.Needed != "" || k.Build == nil || k.Build.Name != "kprobe" || !k.Wanted() {
 		t.Errorf("exec-guard: %+v", k)
 	}
+	// A support package mitigates nothing either, and has a category
+	// of its own.
+	for i := range c.Packages {
+		if c.Packages[i].Name == "exec-guard" {
+			c.Packages[i].Kind = KindSupport
+		}
+	}
+	if k := kernelOf(Match(inv, c, recs), "exec-guard"); k == nil || k.Category != CatSupport || k.flag() != "support" || !k.Wanted() {
+		t.Errorf("exec-guard as support: %+v", k)
+	}
 	// A package for a language is not about the kernel.
 	if kernelOf(r, "cve-2026-101917") != nil || kernelOf(r, "python-runtime") != nil {
 		t.Error("a runtime package is listed for the kernel")

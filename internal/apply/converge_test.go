@@ -79,7 +79,7 @@ func TestConverge(t *testing.T) {
 	if !slices.Equal(b.calls, want) {
 		t.Errorf("calls %v\nwant %v", b.calls, want)
 	}
-	if len(*lines) != 4 || !strings.HasPrefix((*lines)[1], "replace cf 1.0.0-lsm-audit -> 1.0.0-lsm (audit -> enforce): ok") {
+	if len(*lines) != 4 || (*lines)[1] != "replace cf 1.0.0 (audit -> enforce): ok" {
 		t.Errorf("journal: %q", *lines)
 	}
 	if !slices.ContainsFunc(b.installed, func(i Installed) bool { return i.Name == "theirs" }) {
@@ -101,7 +101,7 @@ func TestConvergeFailures(t *testing.T) {
 	b = &bpm{installed: []Installed{ours("cf", "1.0.0-a")}, fail: map[string]bool{"oci://r/ns/cf:1.1.0-a": true}}
 	c, lines = converger(b, nil)
 	_, failed = c.Run(ctx, &Plan{Actions: []Action{{Package: "cf", Action: ActReplace, From: "1.0.0-a", To: "1.1.0-a"}}})
-	if !failed["cf"] || len(b.installed) != 1 || b.installed[0].Version != "1.0.0-a" || !strings.Contains((*lines)[0], "1.0.0-a is installed again") {
+	if !failed["cf"] || len(b.installed) != 1 || b.installed[0].Version != "1.0.0-a" || (*lines)[0] != "upgrade cf 1.0.0 -> 1.1.0: bpm install: the package's signature does not verify; 1.0.0 is back" {
 		t.Errorf("restore: %v %+v %q", failed, b.installed, *lines)
 	}
 

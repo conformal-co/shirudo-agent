@@ -57,6 +57,11 @@ type Item struct {
 	Category string   `json:"category"`
 	Reason   string   `json:"reason"`
 	Where    []string `json:"where,omitempty"`
+	// Short is the reason, or where the package is wanted, in a few
+	// words; Run is the command that acts on it. Both are for the
+	// summary, which shows Reason and Where with --verbose.
+	Short string `json:"-"`
+	Run   string `json:"-"`
 }
 
 // Action is one change the desired state makes to what is installed.
@@ -71,6 +76,8 @@ type Action struct {
 	// Withdrawn: From is withdrawn, and is not installed again when To fails.
 	Withdrawn bool   `json:"withdrawn,omitempty"`
 	Reason    string `json:"reason,omitempty"`
+	// Short is Reason in a few words, for the summary.
+	Short string `json:"-"`
 }
 
 // Kinds of Action.
@@ -142,6 +149,9 @@ type candidate struct {
 	via     bool
 	version string // the catalog version the builds are of
 	where   []string
+	// short is where, each in a few words: "node 26.15.0 in container
+	// ab064be5bb86".
+	short   []string
 	targets []Target
 	// held is set when nothing calls for the package now and it stays
 	// for what is not known: it keeps its mode.
@@ -153,8 +163,82 @@ const (
 	CatCVE       = match.CatCVE
 	CatRuntime   = match.CatRuntime
 	CatHardening = match.CatHardening
+	CatSupport   = match.CatSupport
 	CatLoader    = "loader"
 )
+
+// policyKey is the policy key that decides a category: support is
+// decided by the hardening key, as it was before it had a category of
+// its own.
+func policyKey(category string) string {
+	if category == CatSupport {
+		return CatHardening
+	}
+	return category
+}
+
+// reason is why a package is unloaded, in full and in a few words.
+type reason struct{ long, short string }
+
+// ShortVersion is the release of a build's tag, without the variant:
+// "1.0.2" of "1.0.2-ubuntu-24.04".
+func ShortVersion(tag string) string {
+	v, _, _ := strings.Cut(tag, "-")
+	return v
+}
+
+// shortPlace is where a component is, in a few words: "kernel",
+// "sshd 9.6p1", "node 26.15.0 in container ab064be5bb86".
+func shortPlace(name, ver, scope string) string {
+	if name == "linux" && scope == component.HostScope {
+		return "kernel"
+	}
+	s := strings.TrimSpace(name + " " + ver)
+	if scope != component.HostScope && scope != "" {
+		s += " in container " + scope[:min(len(scope), 12)]
+	}
+	return s
+}
+
+// targetPlace is shortPlace of a target the agent loaded a package for.
+func targetPlace(t Target) string {
+	name := t.ID
+	if id, err := component.ParsePURL(t.ID); err == nil {
+		name = id.Name
+	}
+	return shortPlace(name, "", t.Scope)
+}
+
+// places is a list of short places as one: the first two, and how many
+// more there are.
+func places(short []string) string {
+	var out []string
+	for _, s := range short {
+		if s != "" && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	if len(out) > 2 {
+		return fmt.Sprintf("%s, %s, +%d more", out[0], out[1], len(out)-2)
+	}
+	return strings.Join(out, ", ")
+}
+
+// noBuild is "needed, no build" in a few words, with what the build
+// lacks when that is the BPF LSM.
+func noBuild(place, why string, needed bool) string {
+	s := "no build"
+	if needed {
+		s = "needed, no build"
+	}
+	if strings.Contains(why, "BPF LSM not active") {
+		s += " (needs BPF LSM)"
+	}
+	if place == "" {
+		return s
+	}
+	return place + ": " + s
+}
 
 // build is the one build of the package to install: bpm installs a
 // package once by its name, so where its components call for different
@@ -202,11 +286,12 @@ func (in *Input) candidates(p *Plan) []candidate {
 		}
 		c := &out[i]
 		c.where = append(c.where, place)
+		c.short = append(c.short, shortPlace(r.Component, r.ComponentVersion, r.Scope))
 		if !r.Live() {
 			return
 		}
 		if c.reason == "" {
-			c.reason = cmp.Or(r.By, "hardening")
+			c.reason = cmp.Or(r.By, r.Category)
 			c.via = r.Via != ""
 		}
 		c.targets = append(c.targets, Target{Scope: r.Scope, ID: r.Target, Where: place, CVEs: yes(r)}.with(r.Build))
@@ -224,7 +309,8 @@ func (in *Input) candidates(p *Plan) []candidate {
 			if k.Needed == match.Yes {
 				why = "needed, " + why
 			}
-			p.Excluded = append(p.Excluded, Item{k.Package, k.Category, why, []string{k.Where}})
+			p.Excluded = append(p.Excluded, Item{Package: k.Package, Category: k.Category, Reason: why, Where: []string{k.Where},
+				Short: noBuild("kernel", k.NoBuild, k.Needed == match.Yes)})
 			continue
 		}
 		take(k, k.Where)
@@ -237,7 +323,8 @@ func (in *Input) candidates(p *Plan) []candidate {
 		place := fmt.Sprintf("%s %s %s at %s", r.Runtime, r.Component, r.ComponentVersion, r.Where)
 		if r.Build == nil {
 			if r.Live() {
-				p.Excluded = append(p.Excluded, Item{r.Package, r.Category, "needed, " + r.NoBuild, []string{place}})
+				p.Excluded = append(p.Excluded, Item{Package: r.Package, Category: r.Category, Reason: "needed, " + r.NoBuild,
+					Where: []string{place}, Short: noBuild(shortPlace(r.Component, r.ComponentVersion, r.Scope), r.NoBuild, true)})
 			}
 			continue
 		}
@@ -247,22 +334,23 @@ func (in *Input) candidates(p *Plan) []candidate {
 }
 
 // cleared says whether the report knows that a component a package was
-// loaded for needs it no more, and how it knows; ok is false when it
-// does not know, and why then says what is missing.
-func (in *Input) cleared(pkg string, inst Installed, t Target) (ok bool, why string) {
+// loaded for needs it no more, and how it knows, in full and in a few
+// words; ok is false when it does not know, and why then says what is
+// missing.
+func (in *Input) cleared(pkg string, inst Installed, t Target) (ok bool, why, short string) {
 	at := cmp.Or(t.Where, t.ID+" at "+t.Scope)
 	seen := in.Report.Seen(pkg, t.Scope, t.ID)
 	if len(seen) == 0 {
 		if in.Report.Present(t.Scope, t.ID) {
-			return false, at + ": neither a record nor a build of the catalog names it any more"
+			return false, at + ": neither a record nor a build of the catalog names it any more", ""
 		}
 		switch state, gaps := in.Report.Reading(t.Scope); state {
 		case component.Read:
-			return true, at + ": gone"
+			return true, at + ": gone", "gone"
 		case component.Gone:
-			return true, at + ": the container is gone"
+			return true, at + ": the container is gone", "container gone"
 		default:
-			return false, fmt.Sprintf("%s: not seen, and its scope was not read to the end (%s)", at, gaps)
+			return false, fmt.Sprintf("%s: not seen, and its scope was not read to the end (%s)", at, gaps), ""
 		}
 	}
 	read, gaps := in.Report.Reading(t.Scope)
@@ -273,37 +361,37 @@ func (in *Input) cleared(pkg string, inst Installed, t Target) (ok bool, why str
 			// Wanted, and yet not a candidate: no build, or not running.
 			switch {
 			case r.Build == nil && r.BuildUnknown:
-				return false, at + ": " + r.NoBuild
+				return false, at + ": " + r.NoBuild, ""
 			case r.Build == nil:
 				// The version matched is knowledge about the build
 				// installed only when it is that version or a newer one
 				// the policy takes.
 				if behind := in.behind(pkg, inst, r.Version); behind != "" {
-					return false, at + ": no build of version " + r.Version + " holds for it, and " + behind
+					return false, at + ": no build of version " + r.Version + " holds for it, and " + behind, ""
 				}
-				why = at + ": the catalog has no build for it any more"
+				why, short = at+": the catalog has no build for it any more", "no build any more"
 				if r.NoBuild != "" {
 					why += ": " + r.NoBuild
 				}
 			case read != component.Read:
-				return false, fmt.Sprintf("%s: not seen running, and its scope was not read to the end (%s)", at, gaps)
+				return false, fmt.Sprintf("%s: not seen running, and its scope was not read to the end (%s)", at, gaps), ""
 			default:
-				why = at + ": installed, not running"
+				why, short = at+": installed, not running", "not running"
 			}
 		case r.Needed == match.No:
 			// Fixed: by the records of every vulnerability that called
 			// it needed, not by the silence of one of them.
 			for _, cve := range t.CVEs {
 				if r.PerCVE[cve] != match.No {
-					return false, fmt.Sprintf("%s: %s called it needed and its record does not name it any more", at, cve)
+					return false, fmt.Sprintf("%s: %s called it needed and its record does not name it any more", at, cve), ""
 				}
 			}
-			why = at + ": " + cmp.Or(r.By, "not needed")
+			why, short = at+": "+cmp.Or(r.By, "not needed"), "fixed"
 		default:
-			return false, at + ": " + cmp.Or(r.Why, "not known")
+			return false, at + ": " + cmp.Or(r.Why, "not known"), ""
 		}
 	}
-	return true, why
+	return true, why, short
 }
 
 // blind says why the report does not know everything about the host;
@@ -358,8 +446,8 @@ func (in *Input) behind(name string, inst Installed, ver string) string {
 // read to the end or that the records clear it; that the signed index
 // of the installed version withdrew its build and no version has
 // builds; or that the signed entry point no longer lists the package.
-func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed) ([]candidate, map[string]string) {
-	gone := map[string]string{}
+func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed) ([]candidate, map[string]reason) {
+	gone := map[string]reason{}
 	at := map[string]int{}
 	for i := range cands {
 		at[cands[i].name] = i
@@ -380,19 +468,19 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 		wanted := listed && len(cands[i].targets) > 0
 		pk := in.Catalog.Find(name)
 		inst := installed[name]
-		var unknown, reasons []string
+		var unknown, reasons, shorts []string
 		var kept []Target
 		blindPkg := false
 		switch why := in.Catalog.Gone(name); {
 		case pk == nil && why != "":
-			gone[name] = why
+			gone[name] = reason{why, "no longer offered"}
 			continue
 		case pk == nil:
 			unknown, kept, blindPkg = []string{"the catalog has none of its indexes (not fetched, expired or not readable), " +
 				"which is not a withdrawal"}, st.Targets, true
 		case pk.Newest() == nil && in.Catalog.Withdrawn(name, inst.Version):
-			gone[name] = "build " + inst.Version + " is withdrawn" + in.withdrawnWhy(name, inst.Version) +
-				", and no version of the package has builds"
+			gone[name] = reason{"build " + inst.Version + " is withdrawn" + in.withdrawnWhy(name, inst.Version) +
+				", and no version of the package has builds", "withdrawn"}
 			continue
 		case pk.Newest() == nil:
 			unknown, kept, blindPkg = []string{"the catalog has no index of it with builds, and none that withdraws build " +
@@ -401,7 +489,7 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 			if why := in.blind(); why != "" {
 				unknown = []string{"what it was loaded for is not recorded, and " + why}
 			} else {
-				reasons = []string{"nothing here needs it"}
+				reasons, shorts = []string{"nothing here needs it"}, []string{"not needed"}
 			}
 		}
 		for _, t := range st.Targets {
@@ -411,9 +499,12 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 			if wanted && slices.ContainsFunc(cands[i].targets, func(c Target) bool { return c.Scope == t.Scope && c.ID == t.ID }) {
 				continue
 			}
-			ok, why := in.cleared(name, inst, t)
+			ok, why, short := in.cleared(name, inst, t)
 			if ok {
 				reasons = append(reasons, why)
+				if !slices.Contains(shorts, short) {
+					shorts = append(shorts, short)
+				}
 				continue
 			}
 			unknown = append(unknown, why)
@@ -429,7 +520,7 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 		}
 		if len(unknown) == 0 {
 			if !wanted {
-				gone[name] = strings.Join(reasons, "; ")
+				gone[name] = reason{strings.Join(reasons, "; "), strings.Join(shorts, ", ")}
 			}
 			continue
 		}
@@ -441,6 +532,9 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 				}
 				if len(pk.Mitigates) == 0 {
 					c.category = CatHardening
+					if pk.Kind == match.KindSupport {
+						c.category = CatSupport
+					}
 				}
 			}
 			if c.category == CatRuntime && slices.ContainsFunc(kept, func(t Target) bool { return strings.HasPrefix(t.ID, "pkg:generic/linux") }) {
@@ -457,8 +551,10 @@ func (in *Input) hold(p *Plan, cands []candidate, installed map[string]Installed
 		c.targets = append(c.targets, kept...)
 		for _, t := range kept {
 			c.where = append(c.where, cmp.Or(t.Where, t.ID+" at "+t.Scope))
+			c.short = append(c.short, targetPlace(t))
 		}
-		p.Unknown = append(p.Unknown, Item{name, c.category, "stays loaded: not known to be needed no more", unknown})
+		p.Unknown = append(p.Unknown, Item{Package: name, Category: c.category, Reason: "stays loaded: not known to be needed no more",
+			Where: unknown, Short: "kept, may still be needed"})
 	}
 	return cands, gone
 }
@@ -509,7 +605,8 @@ func (in *Input) stayAt(p *Plan, name, category string, installed map[string]Ins
 	why := fmt.Sprintf("version %d is out (%s installed); policy majors = %s", newest, cur.Version, in.Policy.Majors)
 	if in.Policy.Majors == policy.Ask {
 		why += ": shirudo-agent approve --major " + name
-		p.Pending = append(p.Pending, Item{name, category, why, nil})
+		p.Pending = append(p.Pending, Item{Package: name, Category: category, Reason: why,
+			Short: fmt.Sprintf("version %d is out", newest), Run: "shirudo-agent approve --major " + name})
 	}
 	return cur.Version
 }
@@ -556,29 +653,32 @@ func (in *Input) auditMode(p *Plan, c candidate, loaded bool, tag string) string
 	if st.Mode != "audit" || st.Since.IsZero() || !loaded {
 		return "audit"
 	}
-	hold := func(why string) string {
-		p.Held = append(p.Held, Item{c.name, c.category, why + "; shirudo-agent approve --enforce " + c.name, c.where})
+	hold := func(why, short string) string {
+		p.Held = append(p.Held, Item{Package: c.name, Category: c.category, Reason: why + "; shirudo-agent approve --enforce " + c.name,
+			Where: c.where, Short: short, Run: "shirudo-agent approve --enforce " + c.name})
 		return "audit"
 	}
 	if in.Counters == nil {
-		return hold("the audit counters are not read: stays in audit")
+		return hold("the audit counters are not read: stays in audit", "counters not read")
 	}
 	counters, known, err := in.Counters(c.name, tag)
 	switch {
 	case err != nil:
-		return hold(fmt.Sprintf("the audit counters could not be read (%v): stays in audit", err))
+		return hold(fmt.Sprintf("the audit counters could not be read (%v): stays in audit", err), "counters not readable")
 	case !known:
-		return hold("the package has no audit counter, so nothing shows what enforce would refuse: stays in audit")
+		return hold("the package has no audit counter, so nothing shows what enforce would refuse: stays in audit", "no audit counter")
 	}
 	in.read(st, counters)
 	if st.Hits > 0 {
-		return hold(fmt.Sprintf("%d audit hits since %s: stays in audit", st.Hits, st.Since.Format(time.RFC3339)))
+		return hold(fmt.Sprintf("%d audit hits since %s: stays in audit", st.Hits, st.Since.Format(time.RFC3339)),
+			Plural(int(st.Hits), "audit hit"))
 	}
 	if st.Observed < in.Policy.PromoteAfter {
 		return "audit"
 	}
-	p.Promotions = append(p.Promotions, Item{c.name, c.category,
-		fmt.Sprintf("%s observed in audit without an audit hit", in.Policy.PromoteAfter), c.where})
+	p.Promotions = append(p.Promotions, Item{Package: c.name, Category: c.category,
+		Reason: fmt.Sprintf("%s observed in audit without an audit hit", in.Policy.PromoteAfter), Where: c.where,
+		Short: "no audit hits"})
 	return "enforce"
 }
 
@@ -610,23 +710,27 @@ func Make(in *Input) *Plan {
 		inst, loaded := installed[c.name]
 		switch {
 		case len(c.targets) == 0 && !(c.held && loaded):
-			p.Excluded = append(p.Excluded, Item{c.name, c.category, "target installed only, not running", c.where})
+			p.Excluded = append(p.Excluded, Item{Package: c.name, Category: c.category, Reason: "target installed only, not running",
+				Where: c.where, Short: places(c.short) + ": installed, not running"})
 			continue
 		case in.excluded(c.name):
-			p.Excluded = append(p.Excluded, Item{c.name, c.category, "excluded by policy or denied", c.where})
-			gone[c.name] = "excluded by policy or denied"
+			p.Excluded = append(p.Excluded, Item{Package: c.name, Category: c.category, Reason: "excluded by policy or denied",
+				Where: c.where, Short: "denied or excluded by policy"})
+			gone[c.name] = reason{"excluded by policy or denied", "denied or excluded"}
 			continue
 		case mode == policy.Off:
-			p.Excluded = append(p.Excluded, Item{c.name, c.category, "policy " + c.category + " = off", c.where})
-			gone[c.name] = "policy " + c.category + " = off"
+			off := "policy " + policyKey(c.category) + " = off"
+			p.Excluded = append(p.Excluded, Item{Package: c.name, Category: c.category, Reason: off, Where: c.where, Short: off})
+			gone[c.name] = reason{off, off}
 			continue
 		case loaded && !in.ours(inst):
 			// Somebody else installed it: it stays as it is, in its mode.
 			continue
 		case mode == policy.Ask && !st.Approved && !c.held:
-			p.Pending = append(p.Pending, Item{c.name, c.category, c.reason + "; shirudo-agent approve " + c.name, c.where})
+			p.Pending = append(p.Pending, Item{Package: c.name, Category: c.category, Reason: c.reason + "; shirudo-agent approve " + c.name,
+				Where: c.where, Short: places(c.short), Run: "shirudo-agent approve " + c.name})
 			if loaded {
-				gone[c.name] = "policy " + c.category + " = ask, and it is not approved"
+				gone[c.name] = reason{"policy " + policyKey(c.category) + " = ask, and it is not approved", "not approved"}
 			}
 			continue
 		}
@@ -643,9 +747,10 @@ func Make(in *Input) *Plan {
 		}
 		t, others := c.build()
 		for _, o := range others {
-			p.Excluded = append(p.Excluded, Item{c.name, c.category, fmt.Sprintf(
+			p.Excluded = append(p.Excluded, Item{Package: c.name, Category: c.category, Reason: fmt.Sprintf(
 				"needs build %s, and %s is the one installed for %s: bpm installs one build of a package",
-				o.Build, t.Build, cmp.Or(t.Where, t.ID)), []string{cmp.Or(o.Where, o.ID)}})
+				o.Build, t.Build, cmp.Or(t.Where, t.ID)), Where: []string{cmp.Or(o.Where, o.ID)},
+				Short: targetPlace(o) + ": needs another build than the one loaded"})
 		}
 		d.Build, d.Tag, d.Digest = t.variant(c.version), t.Build, t.Digest
 		if d.Mode == match.Audit {
@@ -671,32 +776,41 @@ func Make(in *Input) *Plan {
 		case c.held && loaded:
 			keep()
 		case d.Tag == "" && d.Mode == match.Audit:
-			why := "the package has no audit build, so nothing shows what enforce would refuse: " +
-				"shirudo-agent approve --enforce " + c.name + " loads it enforcing"
+			why := "the package has no audit build, so nothing shows what enforce would refuse: "
+			short := places(c.short) + ", no audit build"
+			if c.category == CatSupport {
+				// It refuses nothing: there is nothing for audit to show.
+				why, short = "the package refuses nothing, and has no audit build: ", "refuses nothing"
+			}
+			run := "shirudo-agent approve --enforce " + c.name
+			why += run + " loads it"
 			if !loaded {
-				p.Pending = append(p.Pending, Item{c.name, c.category, why, c.where})
+				p.Pending = append(p.Pending, Item{Package: c.name, Category: c.category, Reason: why, Where: c.where, Short: short, Run: run})
 				continue
 			}
-			p.Held = append(p.Held, Item{c.name, c.category, why, c.where})
+			p.Held = append(p.Held, Item{Package: c.name, Category: c.category, Reason: why, Where: c.where, Short: short, Run: run})
 			keep()
 		case d.Tag == "" && loaded:
 			// Nothing tells which build it should have: it stays as it is.
 			keep()
-			p.Unknown = append(p.Unknown, Item{c.name, c.category, "stays as installed: no build of the catalog's version is known for it", c.where})
+			p.Unknown = append(p.Unknown, Item{Package: c.name, Category: c.category,
+				Reason: "stays as installed: no build of the catalog's version is known for it", Where: c.where, Short: "kept as installed"})
 		case d.Tag == "":
-			p.Excluded = append(p.Excluded, Item{c.name, c.category, "no build of the catalog's version for it", c.where})
+			p.Excluded = append(p.Excluded, Item{Package: c.name, Category: c.category, Reason: "no build of the catalog's version for it",
+				Where: c.where, Short: "no build of the current version"})
 			continue
 		case loaded && d.Tag != inst.Version:
 			// Replaced only for a signed index of the installed version
 			// or of a newer one.
 			if why := in.behind(c.name, inst, d.Version); why != "" {
 				keep()
-				p.Unknown = append(p.Unknown, Item{c.name, c.category, "stays at " + inst.Version + ": not known to be replaced", []string{why}})
+				p.Unknown = append(p.Unknown, Item{Package: c.name, Category: c.category, Reason: "stays at " + inst.Version + ": not known to be replaced",
+					Where: []string{why}, Short: "kept at " + ShortVersion(inst.Version)})
 			}
 		}
 		if withdrawn && d.Tag == inst.Version {
 			// What it has is withdrawn and nothing replaces it.
-			gone[c.name] = "build " + inst.Version + " is withdrawn" + in.withdrawnWhy(c.name, inst.Version)
+			gone[c.name] = reason{"build " + inst.Version + " is withdrawn" + in.withdrawnWhy(c.name, inst.Version), "withdrawn"}
 			continue
 		}
 		want[c.name] = d
@@ -730,10 +844,10 @@ func Make(in *Input) *Plan {
 		why := gone[i.Name]
 		loader := in.isLoader(i.Name)
 		if loader {
-			why = "no build that is loaded requires it"
+			why = reason{"no build that is loaded requires it", "no longer required"}
 		}
 		p.Actions = append(p.Actions, Action{Package: i.Name, Action: ActUnload, From: i.Version,
-			Loader: loader, Reason: cmp.Or(why, "nothing here needs it")})
+			Loader: loader, Reason: cmp.Or(why.long, "nothing here needs it"), Short: cmp.Or(why.short, "not needed")})
 	}
 	// What the policy takes away does not stay for what is not known.
 	p.Unknown = slices.DeleteFunc(p.Unknown, func(i Item) bool { _, stays := want[i.Package]; return !stays })
@@ -789,7 +903,8 @@ func (in *Input) loader(p *Plan, name string, installed map[string]Installed) (D
 	}
 	if stay := in.stayAt(p, name, CatLoader, installed); stay != "" || v == nil {
 		if !loaded {
-			p.Excluded = append(p.Excluded, Item{name, CatLoader, "a build requires it, and the catalog has no build of it", nil})
+			p.Excluded = append(p.Excluded, Item{Package: name, Category: CatLoader, Reason: "a build requires it, and the catalog has no build of it",
+				Short: "required, no build"})
 			return d, false
 		}
 		d.Tag, d.Version = inst.Version, strings.SplitN(inst.Version, "-", 2)[0]
@@ -810,20 +925,21 @@ func (in *Input) diff(p *Plan, d DesiredPackage, installed map[string]Installed)
 	switch {
 	case !ok:
 		p.Actions = append(p.Actions, Action{Package: d.Name, Action: ActInstall, To: d.Tag, Digest: d.Digest,
-			Loader: d.Loader, Reason: d.Mode})
+			Loader: d.Loader, Reason: d.Mode, Short: d.Mode})
 	case i.Version != d.Tag:
-		why := "another build"
+		why, short := "another build", "another build"
 		st := in.State.Packages[d.Name]
 		switch {
 		case st != nil && st.Mode != "" && d.Mode != "" && st.Mode != d.Mode:
 			why = st.Mode + " -> " + d.Mode
+			short = why
 		case in.Catalog.Withdrawn(d.Name, i.Version):
-			why = "build " + i.Version + " is withdrawn" + in.withdrawnWhy(d.Name, i.Version)
+			why, short = "build "+i.Version+" is withdrawn"+in.withdrawnWhy(d.Name, i.Version), "withdrawn"
 		case !strings.HasPrefix(i.Version, d.Version+"-"):
-			why = "version " + d.Version
+			why, short = "version "+d.Version, ""
 		}
 		p.Actions = append(p.Actions, Action{Package: d.Name, Action: ActReplace, From: i.Version, To: d.Tag,
-			Digest: d.Digest, Loader: d.Loader, Withdrawn: in.Catalog.Withdrawn(d.Name, i.Version), Reason: why})
+			Digest: d.Digest, Loader: d.Loader, Withdrawn: in.Catalog.Withdrawn(d.Name, i.Version), Reason: why, Short: short})
 	}
 }
 
@@ -892,4 +1008,12 @@ func (d Desired) JSON() ([]byte, error) {
 		return nil, err
 	}
 	return append(b, '\n'), nil
+}
+
+// Plural is a count and a noun, "1 file", "3 files".
+func Plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return strconv.Itoa(n) + " " + noun + "s"
 }

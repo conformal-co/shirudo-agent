@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -12,8 +13,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,14 +32,16 @@ import (
 )
 
 func init() {
-	commands["plan"] = command{cmdPlan, "print the desired state and what it changes"}
-	commands["apply"] = command{cmdApply, "plan, then converge shirudo to it once (bpm install, uninstall)"}
+	commands["plan"] = command{cmdPlan, "show what is loaded, what changes and what needs approval"}
+	commands["apply"] = command{cmdApply, "plan, then make the changes once"}
 }
 
 // options every deciding command takes.
 type options struct {
 	sbom, view, policy, state, shirudo string
 	inventory                          bool
+	// verbose has the summary say why, where and which build.
+	verbose bool
 	// live has the inventory read what the inventory-live upatch saw.
 	live bool
 	// now is the clock and scan the inventory command; the tests set them.
@@ -46,14 +52,28 @@ type options struct {
 	prefetch func(ctx context.Context, pkg, tag, digest string) error
 	fs       *flag.FlagSet
 	// holding is set while the passes hold for want of the state and
-	// have said why; quietHold (run) says it once.
+	// have said why; quietHold (run) says it once, and says a summary
+	// only when it is not the one said last (said).
 	holding, quietHold bool
+	said               string
 }
 
 // heldError: the pass changed nothing for want of the state.
 type heldError struct{ why string }
 
 func (e *heldError) Error() string { return "nothing is changed: " + e.why }
+
+// saidError is an error the summary has said already.
+type saidError struct{ error }
+
+func (e *saidError) Unwrap() error { return e.error }
+
+// said is whether the summary said err already.
+func said(err error) bool {
+	var h *heldError
+	var s *saidError
+	return errors.As(err, &h) || errors.As(err, &s)
+}
 
 func newOptions(name string) *options {
 	o := &options{fs: flag.NewFlagSet(name, flag.ContinueOnError), now: time.Now, scan: runSelf}
@@ -63,6 +83,7 @@ func newOptions(name string) *options {
 	o.fs.StringVar(&o.state, "state", defaultStatePath, "the agent's state file")
 	o.fs.StringVar(&o.shirudo, "shirudo", "", "the shirudo binary (default: beside shirudo-agent, or in the system's directories)")
 	o.fs.BoolVar(&o.inventory, "inventory", false, "take a new inventory before deciding")
+	o.fs.BoolVar(&o.verbose, "verbose", false, "say why, where and which build")
 	return o
 }
 
@@ -253,91 +274,274 @@ func (o *options) loadView() (*feed.View, error) {
 	return view, nil
 }
 
-// printPlan prints the plan; a package is shown under its name with
-// its alias, "cve-... (alias)".
-func printPlan(p *apply.Plan, cat *match.Catalog, w io.Writer) {
+// printPlan prints the plan for a person: what needs the operator
+// first, then what is loaded, then what changes now; one line a
+// package, and the command to run under it. verbose adds why, where
+// and the builds' tags under each line, and the inventory's gaps.
+func printPlan(p *apply.Plan, cat *match.Catalog, w io.Writer, verbose bool) {
 	w = printable.Writer(w)
 	if p.Frozen != "" {
-		fmt.Fprintf(w, "Nothing is decided and nothing is changed: %s.\n", p.Frozen)
+		fmt.Fprintln(w, frozenLine(p.Frozen)+" Retry: sudo systemctl restart shirudo-agent")
+		if verbose {
+			fmt.Fprintln(w, "  "+p.Frozen)
+		}
 		return
 	}
 	if p.Hold != "" {
-		fmt.Fprintf(w, "Nothing is changed, and what is loaded stays: %s.\n", p.Hold)
+		fmt.Fprintln(w, holdLine(p.Hold))
+		fmt.Fprintln(w, "Fix: sudo shirudo-agent state reset")
+		if verbose {
+			fmt.Fprintln(w, "  "+p.Hold)
+		}
 		return
 	}
-	fmt.Fprintln(w, "Desired state:")
+	newRow := func(name, detail string) row {
+		return row{id: match.Label(name), title: cat.Title(name), detail: detail}
+	}
+	// What the audit and the unknown say of a package is said on its line.
+	notes := map[string][]string{}
+	runs := map[string]string{}
+	more := map[string][]string{}
 	for _, d := range p.Desired.Packages {
-		mode := ""
-		if d.Mode != "" {
-			mode = " (" + d.Mode + ")"
-		}
-		why := ""
 		if d.Why != "" {
-			why = ": " + d.Why
+			more[d.Name] = append(more[d.Name], d.Why)
 		}
-		fmt.Fprintf(w, "  %s %s%s%s\n", cat.Display(d.Name), d.Tag, mode, why)
 	}
-	if len(p.Desired.Packages) == 0 {
-		fmt.Fprintln(w, "  nothing")
+	for _, list := range [][]apply.Item{p.Promotions, p.Held, p.Unknown} {
+		for _, i := range list {
+			notes[i.Package] = append(notes[i.Package], cmp.Or(i.Short, i.Reason))
+			runs[i.Package] = cmp.Or(runs[i.Package], i.Run)
+			more[i.Package] = append(more[i.Package], itemLines(i)...)
+		}
 	}
-	fmt.Fprintln(w, "Changes:")
+	withNotes := func(name, detail string) row {
+		r := newRow(name, strings.Join(append([]string{detail}, notes[name]...), ", "))
+		r.run, r.more = runs[name], more[name]
+		return r
+	}
+	var approve, loaded, changing, excluded []row
+	for _, i := range p.Pending {
+		r := newRow(i.Package, cmp.Or(i.Short, i.Reason))
+		r.run, r.more = i.Run, itemLines(i)
+		approve = append(approve, r)
+	}
+	acted := map[string]bool{}
 	for _, a := range p.Actions {
-		why := ""
-		if a.Reason != "" {
-			why = ": " + a.Reason
-		}
-		fmt.Fprintf(w, "  %-7s %s %s%s%s%s\n", a.Action, cat.Display(a.Package), a.From, arrow(a.From, a.To), a.To, why)
+		acted[a.Package] = true
+		r := withNotes(a.Package, change(a))
+		r.more = append([]string{fmt.Sprintf("%s %s: %s", a.Action, strings.TrimPrefix(a.From+" -> "+a.To, " -> "),
+			cmp.Or(a.Reason, "-"))}, r.more...)
+		changing = append(changing, r)
 	}
-	if len(p.Actions) == 0 {
-		fmt.Fprintln(w, "  none")
-	}
-	section := func(title string, items []apply.Item) {
-		if len(items) == 0 {
-			return
+	for _, d := range p.Desired.Packages {
+		if acted[d.Name] {
+			continue
 		}
-		fmt.Fprintln(w, title)
-		for _, i := range items {
-			fmt.Fprintf(w, "  %s [%s]: %s\n", cat.Display(i.Package), i.Category, i.Reason)
-			for _, where := range i.Where {
-				fmt.Fprintf(w, "      %s\n", where)
+		v := apply.ShortVersion(d.Tag)
+		if d.Mode == match.Audit {
+			v += " audit"
+		}
+		r := withNotes(d.Name, v)
+		r.more = append([]string{"build " + d.Tag}, r.more...)
+		loaded = append(loaded, r)
+	}
+	for _, i := range p.Excluded {
+		r := newRow(i.Package, cmp.Or(i.Short, i.Reason))
+		r.more = itemLines(i)
+		excluded = append(excluded, r)
+	}
+	sections := []section{{"Needs approval", approve}, {"Loaded", loaded}, {"Changing now", changing}, {"Not loaded", excluded}}
+	idW, titleW := 0, 0
+	for _, s := range sections {
+		for _, r := range s.rows {
+			idW, titleW = max(idW, len(r.id)), max(titleW, len(r.title))
+		}
+	}
+	var blocks []string
+	for _, s := range sections {
+		if len(s.rows) == 0 {
+			continue
+		}
+		sort.SliceStable(s.rows, func(i, j int) bool { return s.rows[i].id < s.rows[j].id })
+		var b strings.Builder
+		b.WriteString(s.title + "\n")
+		pad := strings.Repeat(" ", 2+idW+2)
+		for _, r := range s.rows {
+			line := fmt.Sprintf("  %-*s  %s", idW, r.id, r.detail)
+			if titleW > 0 {
+				line = fmt.Sprintf("  %-*s  %-*s  %s", idW, r.id, titleW, r.title, r.detail)
+			}
+			b.WriteString(strings.TrimRight(line, " ") + "\n")
+			if r.run != "" {
+				b.WriteString(pad + "sudo " + r.run + "\n")
+			}
+			if verbose {
+				for _, m := range r.more {
+					b.WriteString(pad + m + "\n")
+				}
 			}
 		}
+		blocks = append(blocks, b.String())
 	}
-	section("Promoted to enforce:", p.Promotions)
-	section("Held in audit:", p.Held)
-	section("Not known, so left as it is:", p.Unknown)
-	if len(p.Incomplete) > 0 {
-		fmt.Fprintln(w, "Not read to the end by the inventory:")
-		for _, g := range p.Incomplete {
-			what := "nothing is unloaded for what is not seen there"
-			if g.Running {
-				what = "what runs there was read"
-			}
-			fmt.Fprintf(w, "  %s: %s (%s)\n", g.Where, strings.Join(g.Gaps, "; "), what)
-		}
-	}
-	section("Waiting for approval:", p.Pending)
-	section("Not loaded:", p.Excluded)
 	if len(p.Kept) > 0 {
 		kept := make([]string, len(p.Kept))
 		for i, k := range p.Kept {
-			kept[i] = cat.Display(k)
+			kept[i] = match.Label(k)
 		}
-		fmt.Fprintf(w, "Left as installed (not the agent's): %s\n", strings.Join(kept, ", "))
+		blocks = append(blocks, "Installed by someone else, left alone: "+strings.Join(kept, ", ")+"\n")
 	}
+	if len(p.Incomplete) > 0 {
+		line := "Inventory: " + gapSummary(p.Incomplete)
+		if !verbose {
+			line += " (--verbose)"
+		}
+		line += "\n"
+		if verbose {
+			for _, g := range p.Incomplete {
+				for _, gap := range g.Gaps {
+					line += "  " + g.Where + ": " + gap + "\n"
+				}
+			}
+		}
+		blocks = append(blocks, line)
+	}
+	if len(blocks) == 0 {
+		blocks = []string{"No shield applies to this host.\n"}
+	}
+	fmt.Fprint(w, strings.Join(blocks, "\n"))
 }
 
-func arrow(from, to string) string {
-	if from != "" && to != "" {
-		return " -> "
+// row is one package of the summary: its ID, title, what is done or
+// seen, the command to run, and what --verbose adds.
+type row struct {
+	id, title, detail, run string
+	more                   []string
+}
+
+type section struct {
+	title string
+	rows  []row
+}
+
+// itemLines are an item's reason and places, for --verbose.
+func itemLines(i apply.Item) []string {
+	out := []string{i.Reason}
+	out = append(out, i.Where...)
+	return out
+}
+
+// change is what an action does, in a few words: "install 1.0.2",
+// "upgrade 1.0.1 -> 1.0.2", "remove 1.0.2 (fixed)".
+func change(a apply.Action) string {
+	from, to := apply.ShortVersion(a.From), apply.ShortVersion(a.To)
+	why := ""
+	if a.Short != "" {
+		why = " (" + a.Short + ")"
 	}
-	return ""
+	switch {
+	case a.Action == apply.ActInstall && a.Short == match.Audit:
+		return "install " + to + " audit"
+	case a.Action == apply.ActInstall:
+		return "install " + to
+	case a.Action == apply.ActUnload:
+		return "remove " + from + why
+	case from != to:
+		return "upgrade " + from + " -> " + to
+	}
+	return "replace " + to + why
+}
+
+// frozenLine is why nothing is decided, in a few words.
+func frozenLine(frozen string) string {
+	switch {
+	case strings.HasPrefix(frozen, "nothing has been fetched"):
+		return "Not fetched from the registry yet."
+	case strings.HasPrefix(frozen, "what was fetched is of"):
+		return "Fetched from another registry than the policy names."
+	case strings.Contains(frozen, "expired"):
+		return "The registry data has expired."
+	}
+	return "The registry data cannot be used."
+}
+
+// holdLine is why nothing is changed for want of the state, in a few
+// words.
+func holdLine(hold string) string {
+	switch {
+	case strings.Contains(hold, "cannot be read"):
+		return "The agent's state file is damaged; nothing changes until it is reset."
+	case strings.Contains(hold, "set aside"):
+		return "The agent's state file was set aside as damaged; nothing changes until it is reset."
+	}
+	return "The agent's state file is missing; nothing changes until it is reset."
+}
+
+// filesSkipped reads the count of the inventory's gap "<n> files not
+// read or not parsed, the first ...".
+var filesSkipped = regexp.MustCompile(`^([0-9]+) files not read or not parsed`)
+
+// gapSummary is the inventory's gaps in one line: "1 file skipped, scan
+// budget reached".
+func gapSummary(gaps []match.Gap) string {
+	files, other := 0, 0
+	var said []string
+	say := func(s string) {
+		if !slices.Contains(said, s) {
+			said = append(said, s)
+		}
+	}
+	containers, blind := 0, false
+	for _, g := range gaps {
+		if g.Scope != component.HostScope {
+			containers++
+		}
+		blind = blind || !g.Running
+		for _, gap := range g.Gaps {
+			if m := filesSkipped.FindStringSubmatch(gap); m != nil {
+				n, _ := strconv.Atoi(m[1])
+				files += n
+				continue
+			}
+			switch {
+			case strings.Contains(gap, "scan budget exhausted"):
+				say("scan budget reached")
+			case strings.Contains(gap, "time budget exhausted"):
+				say("time limit reached")
+			case strings.Contains(gap, "budget exhausted"):
+				say("read limit reached")
+			case strings.Contains(gap, "network or FUSE"):
+				say("network file systems skipped")
+			case strings.Contains(gap, "not readable"):
+				say("container not readable")
+			case strings.Contains(gap, "kernel not identified"):
+				say("kernel not identified")
+			default:
+				other++
+			}
+		}
+	}
+	var parts []string
+	if files > 0 {
+		parts = append(parts, apply.Plural(files, "file")+" skipped")
+	}
+	parts = append(parts, said...)
+	if other > 0 {
+		parts = append(parts, apply.Plural(other, "other gap"))
+	}
+	s := strings.Join(parts, ", ")
+	if containers > 0 {
+		s += " (" + apply.Plural(containers, "container") + ")"
+	}
+	if blind {
+		s += "; nothing is removed for what was not seen"
+	}
+	return s
 }
 
 func cmdPlan(args []string) int {
 	o := newOptions("plan")
 	asJSON := o.fs.Bool("json", false, "print the plan as JSON")
-	textOnly := o.fs.Bool("text", false, "print the summary alone, without the desired state's JSON")
+	o.fs.Bool("text", false, "print the summary (the default; kept for scripts)")
 	if err := o.parse(args); err != nil {
 		return 2
 	}
@@ -357,15 +561,7 @@ func cmdPlan(args []string) int {
 		}
 		return 0
 	}
-	if !*textOnly {
-		desired, err := p.Desired.JSON()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "shirudo-agent plan:", err)
-			return 1
-		}
-		os.Stdout.Write(desired)
-	}
-	printPlan(p, cat, os.Stdout)
+	printPlan(p, cat, os.Stdout, o.verbose)
 	return 0
 }
 
@@ -398,18 +594,31 @@ func (o *options) applyOnce(ctx context.Context, sh apply.Shirudo, dryRun bool, 
 			}
 		}
 		if !o.holding {
-			printPlan(p, cat, w)
+			printPlan(p, cat, w, o.verbose)
 		}
-		o.holding = o.quietHold
+		o.holding, o.said = o.quietHold, ""
 		return &heldError{p.Hold}
 	}
 	o.holding = false
-	printPlan(p, cat, w)
+	// run says a summary when it differs from the one it said last.
+	var summary strings.Builder
+	printPlan(p, cat, &summary, o.verbose)
+	if !o.quietHold || summary.String() != o.said {
+		// One write a line: in the journal, one entry a line.
+		for _, line := range strings.SplitAfter(summary.String(), "\n") {
+			if line != "" && (line != "\n" || !o.quietHold) {
+				io.WriteString(w, line)
+			}
+		}
+	}
+	if o.quietHold {
+		o.said = summary.String()
+	}
 	if p.Frozen != "" {
 		if dryRun {
 			return nil
 		}
-		return errors.New("nothing is changed: " + p.Frozen)
+		return &saidError{errors.New("nothing is changed: " + p.Frozen)}
 	}
 	if dryRun {
 		return nil
@@ -460,7 +669,7 @@ func (o *options) applyOnce(ctx context.Context, sh apply.Shirudo, dryRun bool, 
 			names = append(names, n)
 		}
 		sort.Strings(names)
-		st.LastError = "not every package reached its state: " + strings.Join(names, ", ")
+		st.LastError = "failed: " + strings.Join(names, ", ") + " (tried again at the next pass)"
 	}
 	if err := st.Save(o.state); err != nil {
 		return fmt.Errorf("state %s: %w", o.state, err)
@@ -478,7 +687,9 @@ func cmdApply(args []string) int {
 		return 2
 	}
 	if err := o.applyOnce(context.Background(), shirudoExec(o), *dry, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "shirudo-agent apply:", printable.Text(err.Error()))
+		if !said(err) {
+			fmt.Fprintln(os.Stderr, "shirudo-agent apply:", printable.Text(err.Error()))
+		}
 		return 1
 	}
 	return 0

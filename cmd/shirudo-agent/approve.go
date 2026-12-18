@@ -18,8 +18,8 @@ import (
 )
 
 func init() {
-	commands["approve"] = command{cmdApprove, "approve a package the policy asks for, by name or alias (--major, --enforce)"}
-	commands["deny"] = command{cmdDeny, "never load a package on this host, by name or alias"}
+	commands["approve"] = command{cmdApprove, "approve a package the policy asks about (--enforce, --major)"}
+	commands["deny"] = command{cmdDeny, "never load a package on this host"}
 }
 
 // setApproval records an approval or a denial. The package may be
@@ -56,7 +56,7 @@ func setApproval(args []string, deny bool) int {
 	if cat != nil {
 		found := cat.Find(pkg)
 		if found == nil {
-			fmt.Fprintf(os.Stderr, "shirudo-agent %s: the catalog has no package or alias %q\n", name, pkg)
+			fmt.Fprintf(os.Stderr, "shirudo-agent %s: no package or alias %q in the catalog\n", name, pkg)
 			return 1
 		}
 		pkg = found.Name
@@ -84,8 +84,25 @@ func setApproval(args []string, deny bool) int {
 		fmt.Fprintf(os.Stderr, "shirudo-agent %s: %v\n", name, err)
 		return 1
 	}
-	fmt.Printf("%s %s: shirudo-agent run takes it at its next pass, within a poll interval\n", name, cat.Display(pkg))
+	what := "Approved " + match.Label(pkg)
+	switch {
+	case deny:
+		what = "Denied " + match.Label(pkg)
+	case *enforce:
+		what = "Enforce approved for " + match.Label(pkg)
+	case *majorV > 0 || *newest:
+		what = fmt.Sprintf("Major %d approved for %s", newestOr(*majorV, cat, pkg), match.Label(pkg))
+	}
+	fmt.Printf("%s. The agent applies this within a minute.\n", what)
 	return 0
+}
+
+// newestOr is the major approved: n, or the catalog's newest.
+func newestOr(n int, cat *match.Catalog, name string) int {
+	if n > 0 {
+		return n
+	}
+	return newestMajor(cat, name)
 }
 
 func newestMajor(cat *match.Catalog, name string) int {

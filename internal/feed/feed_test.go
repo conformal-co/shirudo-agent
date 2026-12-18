@@ -59,7 +59,7 @@ var t0 = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 
 func TestParseEntry(t *testing.T) {
 	e, err := ParseEntry([]byte(`{"schema":2,"generation":7,"expires":"2027-01-01T00:00:00Z","packages":[{"package":"cve-1","aliases":["x"],"display_name":"X"}]}`))
-	if err != nil || e.Generation != 7 || len(e.Packages) != 1 || e.Packages[0].Aliases[0] != "x" {
+	if err != nil || e.Generation != 7 || len(e.Packages) != 1 || e.Packages[0].Aliases[0] != "x" || e.Packages[0].DisplayName != "X" {
 		t.Fatalf("%+v %v", e, err)
 	}
 	for _, bad := range []string{

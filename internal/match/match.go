@@ -37,7 +37,24 @@ const (
 	CatCVE       = "cve"       // refuses a vulnerability of the kernel
 	CatRuntime   = "runtime"   // refuses one in a language package or a binary
 	CatHardening = "hardening" // mitigates no vulnerability
+	// CatSupport refuses nothing: it serves the agent (inventory-live).
+	// The policy's hardening key decides it, as it did before it had a
+	// category of its own.
+	CatSupport = "support"
 )
+
+// KindSupport is the kind of a package that refuses nothing and serves
+// the agent.
+const KindSupport = "support"
+
+// category is the policy category of a package that mitigates no
+// vulnerability.
+func (p *Package) category() string {
+	if p.Kind == KindSupport {
+		return CatSupport
+	}
+	return CatHardening
+}
 
 // BuildRef is the build chosen for a component, and its audit
 // counterpart when the version has one.
@@ -401,7 +418,7 @@ func (m *matcher) kernel(p *Package, v *Version, recs *Records, host verdict) (R
 	}
 	switch {
 	case len(p.Mitigates) == 0:
-		r.Category = CatHardening
+		r.Category = p.category()
 	default:
 		r.Needed, r.By, r.Why, r.PerCVE = n.needed, n.by, n.why, n.per
 	}
@@ -503,7 +520,11 @@ func (m *matcher) place(r *Result, l *component.Located) {
 	if len(id) > 12 {
 		id = id[:12]
 	}
-	r.Where = fmt.Sprintf("container %s %s (%s)", id, k.Name, cmp.Or(k.Image, "?"))
+	// What is not known of a container is left out, not printed as "?".
+	r.Where = strings.TrimSpace("container " + id + " " + k.Name)
+	if k.Image != "" && k.Image != "unknown" {
+		r.Where += " (" + k.Image + ")"
+	}
 	r.ContainerName, r.Image, r.Pod, r.Namespace = k.Name, k.Image, k.Pod, k.Namespace
 }
 
@@ -538,7 +559,7 @@ func (m *matcher) component(p *Package, v *Version, l *component.Located, recs *
 		}
 	}
 	if len(p.Mitigates) == 0 {
-		r.Category = CatHardening
+		r.Category = p.category()
 	} else {
 		r.Needed, r.By, r.Why, r.PerCVE = n.needed, n.by, n.why, n.per
 	}

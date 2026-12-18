@@ -121,6 +121,7 @@ func TestFilePatchEndToEnd(t *testing.T) {
 		return nil
 	}
 	sh, logs := &stub{}, &bytes.Buffer{}
+	o.verbose = true // the journal says why
 	r := newRunner(o, sh, log.New(logs, "", 0))
 	r.seenDigest = func(context.Context) string { return "" }
 	r.listContainers = func() string { return "abc123" }
@@ -150,7 +151,9 @@ func TestFilePatchEndToEnd(t *testing.T) {
 	if !slices.Contains(sh.calls, "install oci://"+srv.Host+"/conformal/app-users-sqli:1.0.0-app-audit") {
 		t.Errorf("calls %v", sh.calls)
 	}
-	if !strings.Contains(logs.String(), "cve-2026-200001 1.0.0-ubuntu-24.04-lsm (enforce): needed for sudo 1.9.15p5-3ubuntu5 at host") ||
+	if !strings.Contains(logs.String(), "  CVE-2026-200001  install 1.0.0\n") ||
+		!strings.Contains(logs.String(), "install 1.0.0-ubuntu-24.04-lsm: enforce\n") ||
+		!strings.Contains(logs.String(), " needed for sudo 1.9.15p5-3ubuntu5 at host (") ||
 		!strings.Contains(logs.String(), "applied as a kernel shield") {
 		t.Errorf("the plan does not say why the kernel shield is there:\n%s", logs)
 	}

@@ -13,7 +13,7 @@ import (
 )
 
 func init() {
-	commands["state"] = command{cmdState, "state reset: start again from an empty state, after a damaged or lost one"}
+	commands["state"] = command{cmdState, "state reset: start from an empty state after a damaged or lost one"}
 }
 
 // cmdState is the operator's step when the state is damaged or lost
@@ -33,9 +33,9 @@ func cmdState(args []string) int {
 		fmt.Fprintln(os.Stderr, "shirudo-agent state reset:", err)
 		return 1
 	}
-	fmt.Printf("%s is an empty state. Packages installed before are left as installed and are not the agent's: "+
-		"uninstall them with shirudo bpm uninstall to have the agent manage them again. Make the denials and "+
-		"approvals again (shirudo-agent deny, approve), then restart shirudo-agent.\n", *path)
+	fmt.Println("State reset. Shields installed before stay loaded and are no longer managed by the agent.")
+	fmt.Println("Next: approve and deny again, then: sudo systemctl restart shirudo-agent")
+	fmt.Println("To have the agent manage an old shield again: sudo shirudo bpm uninstall NAME")
 	return 0
 }
 
